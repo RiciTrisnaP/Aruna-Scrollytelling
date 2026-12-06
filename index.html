@@ -107,6 +107,10 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 #rail a.on span span, #rail a:hover span span, #rail a:focus-visible span span { opacity: 1; }
 #rail a.on::after { background: var(--rose); border-color: var(--rose); }
 #rail a:focus-visible { outline: 2px solid var(--rose); outline-offset: 4px; border-radius: 8px; }
+#rail .sub { display: none; gap: 9px; margin: -4px 0 2px; }
+#rail.inside .sub { display: grid; }
+#rail .sub a { font-size: 10px; letter-spacing: .06em; }
+#rail .sub a::after { width: 6px; height: 6px; margin-right: 1.5px; }
 body.callouts-on #rail a.on span span { opacity: 0; }   /* part labels use that space; hover still shows it */
 body.callouts-on #rail a.on:hover span span { opacity: 1; }
 
@@ -216,6 +220,7 @@ main { position: relative; z-index: 3; }
   <a href="#intro"><span><span data-l="en">Introduction</span><span data-l="id">Pengenalan</span></span></a>
   <a href="#deconstruction"><span><span data-l="en">Deconstruction</span><span data-l="id">Pembongkaran</span></span></a>
   <a href="#inside"><span><span data-l="en">Inside</span><span data-l="id">Bagian dalam</span></span></a>
+  <div class="sub" aria-label="Systems"><a href="#sys-sample" data-sys="0"><span><span data-l="en">Sample</span><span data-l="id">Sampel</span></span></a><a href="#sys-heater" data-sys="1"><span><span data-l="en">Heater</span><span data-l="id">Pemanas</span></span></a><a href="#sys-power" data-sys="2"><span><span data-l="en">Power</span><span data-l="id">Daya</span></span></a><a href="#sys-optics" data-sys="3"><span><span data-l="en">Optics</span><span data-l="id">Optik</span></span></a><a href="#sys-result" data-sys="4"><span><span data-l="en">Result</span><span data-l="id">Hasil</span></span></a></div>
   <a href="#decisions"><span><span data-l="en">Design decisions</span><span data-l="id">Keputusan desain</span></span></a>
   <a href="#reconstruction"><span><span data-l="en">Reconstruction</span><span data-l="id">Perakitan ulang</span></span></a>
 </nav>
@@ -313,75 +318,241 @@ main { position: relative; z-index: 3; }
       <div data-l="en"><div class="eyebrow">Internal structure</div><h2>From one press to one <em>result</em></h2></div>
       <div data-l="id"><div class="eyebrow">Struktur dalam</div><h2>Dari satu tekanan menjadi satu <em>hasil</em></h2></div>
     </div>
-    <div class="step" data-shot="vial">
+    <div class="step" id="sys-sample" data-shot="s-press" data-sys="0">
       <div class="card">
         <div data-l="en">
-          <span class="why">Step 1 · the press</span>
+          <span class="why">System 1/5 · Sample · 1/3</span>
           <h3>The vial is also the pump</h3>
-          <p>An O-ring near the vial base seals it in the well. Pressing down compresses the trapped air like a syringe, a spike opens the foil, and the vial stops on a ledge with a click. The same click closes the vial switch and wakes the device.</p>
+          <p>Set in the port, the vial waits on a detent. Pressed past it, an O-ring seals the vial in the well and squeezes the trapped air like a syringe, a spike opens its foil base, and the vial stops on a ledge.</p>
         </div>
         <div data-l="id">
-          <span class="why">Langkah 1 · menekan</span>
+          <span class="why">Sistem 1/5 · Sampel · 1/3</span>
           <h3>Vial juga berfungsi sebagai pompa</h3>
-          <p>O-ring di dekat dasar vial menyegelnya di dalam sumur. Saat ditekan, udara yang terperangkap terdorong seperti suntikan, jarum membuka segel foil, dan vial berhenti di sebuah tepian dengan bunyi klik. Klik yang sama menutup saklar vial dan menyalakan alat.</p>
+          <p>Di dalam port, vial menunggu di atas detent. Saat ditekan melewatinya, O-ring menyegel vial di sumur dan menekan udara yang terperangkap seperti suntikan, jarum membuka dasar foilnya, dan vial berhenti di sebuah tepian.</p>
         </div>
       </div>
     </div>
-    <div class="step" data-shot="fluidics">
+    <div class="step" data-shot="s-well" data-sys="0">
       <div class="card">
         <div data-l="en">
-          <span class="why">Step 2 · the split</span>
-          <h3>Five ports, five conduits, five chambers</h3>
-          <p>The sample leaves the well through five floor ports. Each runs through its own serpentine conduit, about 38 mm long, into a 25 µL chamber holding dried LAMP reagents.</p>
-          <p>Each chamber fills from its low end. A porous vent at the high end lets air out, then swells shut when the liquid reaches it.</p>
+          <span class="why">System 1/5 · Sample · 2/3</span>
+          <h3>Into the well, out through five ports</h3>
+          <p>The buffer, now carrying the sample, drops into the inlet well. The pressure pushes it out through five ports in the floor, each into its own serpentine conduit about 38 mm long.</p>
         </div>
         <div data-l="id">
-          <span class="why">Langkah 2 · membagi</span>
-          <h3>Lima lubang, lima saluran, lima chamber</h3>
-          <p>Sampel keluar dari sumur lewat lima lubang di dasarnya. Masing-masing mengalir lewat saluran berkelok sendiri, sekitar 38 mm, ke chamber 25 µL berisi reagen LAMP kering.</p>
-          <p>Setiap chamber terisi dari ujung rendahnya. Ventilasi berpori di ujung tinggi membuang udara, lalu mengembang menutup begitu cairan sampai.</p>
+          <span class="why">Sistem 1/5 · Sampel · 2/3</span>
+          <h3>Masuk ke sumur, keluar lewat lima lubang</h3>
+          <p>Cairan buffer yang membawa sampel turun ke sumur masuk. Tekanan mendorongnya keluar lewat lima lubang di dasar, masing-masing ke saluran berkelok sendiri sepanjang sekitar 38 mm.</p>
         </div>
       </div>
     </div>
-    <div class="step" data-shot="heater">
+    <div class="step" data-shot="s-chambers" data-sys="0">
       <div class="card">
         <div data-l="en">
-          <span class="why">Step 3 · the warmth</span>
-          <h3>65 °C for 45 minutes, from two AA cells</h3>
-          <p>A polyimide heater film under an aluminium spreader holds all five chambers at the same temperature. An NTC sensor closes the control loop, and a foam pad keeps the heat away from the electronics below.</p>
+          <span class="why">System 1/5 · Sample · 3/3</span>
+          <h3>Five chambers fill, then seal themselves</h3>
+          <p>Each conduit ends in a 25 µL chamber holding dried LAMP reagents and a pH dye. The chamber fills from its low end; a porous vent at the high end lets the air out, then swells shut when the liquid reaches it.</p>
         </div>
         <div data-l="id">
-          <span class="why">Langkah 3 · menghangatkan</span>
-          <h3>65 °C selama 45 menit, dari dua baterai AA</h3>
-          <p>Film pemanas polyimide di bawah pelat aluminium menjaga kelima chamber di suhu yang sama. Sensor NTC menutup kendali suhu, dan bantalan busa menjauhkan panas dari elektronik di bawahnya.</p>
+          <span class="why">Sistem 1/5 · Sampel · 3/3</span>
+          <h3>Lima chamber terisi, lalu menutup sendiri</h3>
+          <p>Setiap saluran berakhir di chamber 25 µL berisi reagen LAMP kering dan pewarna pH. Chamber terisi dari ujung rendahnya; ventilasi berpori di ujung tinggi membuang udara, lalu mengembang menutup begitu cairan sampai.</p>
         </div>
       </div>
     </div>
-    <div class="step" data-shot="optics">
+    <div class="step" id="sys-heater" data-shot="h-stack" data-sys="1">
       <div class="card">
         <div data-l="en">
-          <span class="why">Step 4 · the reading</span>
-          <h3>Light in below, light out above</h3>
-          <p>Each chamber sits between a green LED on the main board and a shrouded photodiode on the optical lid. When LAMP copies HPV DNA, the pH dye shifts from pink to yellow, and the light reaching the photodiode changes.</p>
+          <span class="why">System 2/5 · Heater · 1/3</span>
+          <h3>A heater under the whole cartridge</h3>
+          <p>A polyimide heater film warms an aluminium spreader, which evens out the heat so all five chambers sit at 65 °C. A foam pad underneath keeps the heat away from the electronics.</p>
         </div>
         <div data-l="id">
-          <span class="why">Langkah 4 · membaca</span>
-          <h3>Cahaya masuk dari bawah, terbaca di atas</h3>
-          <p>Setiap chamber berada di antara LED hijau di board utama dan fotodioda bertudung di lid optik. Saat LAMP menggandakan DNA HPV, pewarna pH berubah dari merah muda ke kuning, dan cahaya yang sampai ke fotodioda ikut berubah.</p>
+          <span class="why">Sistem 2/5 · Pemanas · 1/3</span>
+          <h3>Pemanas di bawah seluruh cartridge</h3>
+          <p>Film pemanas polyimide menghangatkan pelat aluminium, yang meratakan panas sehingga kelima chamber berada di 65 °C. Bantalan busa di bawahnya menahan panas agar tidak sampai ke elektronik.</p>
         </div>
       </div>
     </div>
-    <div class="step" data-shot="electronics">
+    <div class="step" data-shot="h-ntc" data-sys="1">
       <div class="card">
         <div data-l="en">
-          <span class="why">Step 5 · the result</span>
-          <h3>A result a doctor can verify</h3>
-          <p>A buck-boost regulator keeps 3.3 V as the cells sag under the heater.</p><p data-v="ble">The Bluetooth SoC runs the test and lights the panel. A secure element signs the result, and the phone app collects it over Bluetooth and turns it into a certificate the doctor checks online.</p><p data-v="nfc">A low-power MCU runs the test and lights the panel. A secure element signs the result and the MCU writes it into an NFC tag. The phone reads it with a tap on the panel, even after the cells are out, and turns it into a certificate the doctor checks online.</p>
+          <span class="why">System 2/5 · Heater · 2/3</span>
+          <h3>A sensor closes the loop</h3>
+          <p>An NTC thermistor on the heater reports the temperature to the processor many times a second, so it knows when to add heat and when to stop.</p>
         </div>
         <div data-l="id">
-          <span class="why">Langkah 5 · hasil</span>
-          <h3>Hasil yang bisa diverifikasi dokter</h3>
-          <p>Regulator buck-boost menjaga 3,3 V walau tegangan baterai turun saat pemanas bekerja.</p><p data-v="ble">SoC Bluetooth menjalankan tes dan menyalakan panel. Secure element menandatangani hasilnya, lalu app di HP mengambilnya lewat Bluetooth dan mengubahnya menjadi sertifikat yang dicek dokter secara online.</p><p data-v="nfc">MCU hemat daya menjalankan tes dan menyalakan panel. Secure element menandatangani hasilnya dan MCU menuliskannya ke tag NFC. HP membacanya cukup dengan ditempelkan ke panel, bahkan setelah baterai dikeluarkan, lalu mengubahnya menjadi sertifikat yang dicek dokter secara online.</p>
+          <span class="why">Sistem 2/5 · Pemanas · 2/3</span>
+          <h3>Sensor menutup kendali</h3>
+          <p>Termistor NTC di atas pemanas melaporkan suhu ke prosesor berkali-kali per detik, sehingga prosesor tahu kapan menambah panas dan kapan berhenti.</p>
+        </div>
+      </div>
+    </div>
+    <div class="step" data-shot="h-drive" data-sys="1">
+      <div class="card">
+        <div data-l="en">
+          <span class="why">System 2/5 · Heater · 3/3</span>
+          <h3>The switch that drives the heat</h3>
+          <p>The heater's cable plugs into the main board. A MOSFET switches the heater current on and off in quick pulses, and the share of on-time sets the power: enough to hold 65 °C for 45 minutes on two AA cells.</p>
+        </div>
+        <div data-l="id">
+          <span class="why">Sistem 2/5 · Pemanas · 3/3</span>
+          <h3>Saklar yang menggerakkan panas</h3>
+          <p>Kabel pemanas masuk ke board utama. MOSFET menyalakan dan mematikan arus pemanas dalam denyut cepat, dan lamanya waktu nyala menentukan daya: cukup untuk menjaga 65 °C selama 45 menit dari dua baterai AA.</p>
+        </div>
+      </div>
+    </div>
+    <div class="step" id="sys-power" data-shot="p-cells" data-sys="2">
+      <div class="card">
+        <div data-l="en">
+          <span class="why">System 3/5 · Power · 1/4</span>
+          <h3>Two AA cells, fitted at the factory</h3>
+          <p>The cells sit in a closed bay under the main board. A strip on the battery door joins them in series for 3 V. The door slides off only so the cells can be recycled after use.</p>
+        </div>
+        <div data-l="id">
+          <span class="why">Sistem 3/5 · Daya · 1/4</span>
+          <h3>Dua baterai AA, terpasang dari pabrik</h3>
+          <p>Baterai berada di ruang tertutup di bawah board utama. Strip di pintu baterai menghubungkan keduanya secara seri menjadi 3 V. Pintu hanya digeser lepas agar baterai bisa didaur ulang setelah dipakai.</p>
+        </div>
+      </div>
+    </div>
+    <div class="step" data-shot="p-switch" data-sys="2">
+      <div class="card">
+        <div data-l="en">
+          <span class="why">System 3/5 · Power · 2/4</span>
+          <h3>The press is the power button</h3>
+          <p>Beside the vial bore, on the lid board, sits a small switch with a roller. When the vial is pressed past the detent, it pushes the roller and closes the switch.</p>
+        </div>
+        <div data-l="id">
+          <span class="why">Sistem 3/5 · Daya · 2/4</span>
+          <h3>Tekanan vial adalah tombol daya</h3>
+          <p>Di samping lubang vial, di board lid, ada saklar kecil dengan roller. Saat vial ditekan melewati detent, vial mendorong roller dan menutup saklar.</p>
+        </div>
+      </div>
+    </div>
+    <div class="step" data-shot="p-latch" data-sys="2">
+      <div class="card">
+        <div data-l="en">
+          <span class="why">System 3/5 · Power · 3/4</span>
+          <h3>A latch keeps the power on</h3>
+          <p>The switch gives only a short pulse. The power latch, two MOSFETs and a few small parts on the main board, catches that pulse and connects the cells. The processor then holds the latch on until the result is saved, and releases it to switch everything off.</p>
+        </div>
+        <div data-l="id">
+          <span class="why">Sistem 3/5 · Daya · 3/4</span>
+          <h3>Latch menjaga daya tetap menyala</h3>
+          <p>Saklar hanya memberi denyut singkat. Power latch, dua MOSFET dan beberapa komponen kecil di board utama, menangkap denyut itu dan menyambungkan baterai. Prosesor lalu menahan latch sampai hasil tersimpan, dan melepasnya untuk mematikan semuanya.</p>
+        </div>
+      </div>
+    </div>
+    <div class="step" data-shot="p-reg" data-sys="2">
+      <div class="card">
+        <div data-l="en">
+          <span class="why">System 3/5 · Power · 4/4</span>
+          <h3>Steady 3.3 V from sagging cells</h3>
+          <p>Two AA cells drop to about 2 V while the heater runs. A buck-boost regulator raises or lowers the voltage as needed, so the electronics always get 3.3 V.</p>
+        </div>
+        <div data-l="id">
+          <span class="why">Sistem 3/5 · Daya · 4/4</span>
+          <h3>3,3 V stabil dari baterai yang melemah</h3>
+          <p>Dua baterai AA turun hingga sekitar 2 V saat pemanas bekerja. Regulator buck-boost menaikkan atau menurunkan tegangan sesuai kebutuhan, sehingga elektronik selalu mendapat 3,3 V.</p>
+        </div>
+      </div>
+    </div>
+    <div class="step" id="sys-optics" data-shot="o-led" data-sys="3">
+      <div class="card">
+        <div data-l="en">
+          <span class="why">System 4/5 · Optics · 1/4</span>
+          <h3>Light starts on the main board</h3>
+          <p>Under each chamber, a green LED on the main board shines upward through the openings in the heater stack.</p>
+        </div>
+        <div data-l="id">
+          <span class="why">Sistem 4/5 · Optik · 1/4</span>
+          <h3>Cahaya berawal dari board utama</h3>
+          <p>Di bawah setiap chamber, LED hijau di board utama menyorot ke atas melalui lubang di tumpukan pemanas.</p>
+        </div>
+      </div>
+    </div>
+    <div class="step" data-shot="o-chamber" data-sys="3">
+      <div class="card">
+        <div data-l="en">
+          <span class="why">System 4/5 · Optics · 2/4</span>
+          <h3>The colour change happens in the chamber</h3>
+          <p>When LAMP copies HPV DNA, the reaction turns acidic and the pH dye shifts from pink to yellow. That changes how much of the green light gets through the chamber.</p>
+        </div>
+        <div data-l="id">
+          <span class="why">Sistem 4/5 · Optik · 2/4</span>
+          <h3>Perubahan warna terjadi di chamber</h3>
+          <p>Saat LAMP menggandakan DNA HPV, reaksi menjadi asam dan pewarna pH berubah dari merah muda ke kuning. Itu mengubah seberapa banyak cahaya hijau yang tembus melalui chamber.</p>
+        </div>
+      </div>
+    </div>
+    <div class="step" data-shot="o-pd" data-sys="3">
+      <div class="card">
+        <div data-l="en">
+          <span class="why">System 4/5 · Optics · 3/4</span>
+          <h3>Caught on the underside of the lid</h3>
+          <p>Directly above each chamber, a photodiode on the underside of the lid board measures the light that comes through. A shroud around it blocks light from the neighbouring chambers.</p>
+        </div>
+        <div data-l="id">
+          <span class="why">Sistem 4/5 · Optik · 3/4</span>
+          <h3>Ditangkap di bawah lid</h3>
+          <p>Tepat di atas setiap chamber, fotodioda di sisi bawah board lid mengukur cahaya yang tembus. Tudung di sekelilingnya menghalangi cahaya dari chamber sebelahnya.</p>
+        </div>
+      </div>
+    </div>
+    <div class="step" data-shot="o-amp" data-sys="3">
+      <div class="card">
+        <div data-l="en">
+          <span class="why">System 4/5 · Optics · 4/4</span>
+          <h3>Amplified, then sent down</h3>
+          <p>The photodiode current is tiny, so amplifiers right beside the diodes turn it into a voltage before it can pick up noise. A flex cable carries the five signals down to the main board.</p>
+        </div>
+        <div data-l="id">
+          <span class="why">Sistem 4/5 · Optik · 4/4</span>
+          <h3>Diperkuat, lalu dikirim ke bawah</h3>
+          <p>Arus fotodioda sangat kecil, jadi penguat tepat di samping dioda mengubahnya menjadi tegangan sebelum terkena gangguan. Kabel flex membawa kelima sinyal turun ke board utama.</p>
+        </div>
+      </div>
+    </div>
+    <div class="step" id="sys-result" data-shot="r-soc" data-sys="4">
+      <div class="card">
+        <div data-l="en">
+          <span class="why">System 5/5 · Result · 1/3</span>
+          <h3>The processor runs the test</h3>
+          <p data-v="ble">The Bluetooth SoC runs everything: the heater timing, the light readings, the result and the status lights on the panel.</p><p data-v="nfc">A low-power microcontroller runs everything: the heater timing, the light readings, the result and the status lights on the panel.</p>
+        </div>
+        <div data-l="id">
+          <span class="why">Sistem 5/5 · Hasil · 1/3</span>
+          <h3>Prosesor menjalankan tes</h3>
+          <p data-v="ble">SoC Bluetooth menjalankan semuanya: waktu pemanasan, pembacaan cahaya, hasil, dan lampu status di panel.</p><p data-v="nfc">Mikrokontroler hemat daya menjalankan semuanya: waktu pemanasan, pembacaan cahaya, hasil, dan lampu status di panel.</p>
+        </div>
+      </div>
+    </div>
+    <div class="step" data-shot="r-se" data-sys="4">
+      <div class="card">
+        <div data-l="en">
+          <span class="why">System 5/5 · Result · 2/3</span>
+          <h3>The result is signed inside a security chip</h3>
+          <p>A secure element holds a private key that was made inside the chip at the factory. It signs the result record, so anyone can check that it came from this device and was not edited.</p>
+        </div>
+        <div data-l="id">
+          <span class="why">Sistem 5/5 · Hasil · 2/3</span>
+          <h3>Hasil ditandatangani di dalam chip keamanan</h3>
+          <p>Secure element menyimpan kunci privat yang dibuat di dalam chip saat produksi. Chip ini menandatangani data hasil, sehingga siapa pun bisa memastikan hasil berasal dari alat ini dan tidak diubah.</p>
+        </div>
+      </div>
+    </div>
+    <div class="step" data-shot="r-link" data-sys="4">
+      <div class="card">
+        <div data-l="en">
+          <span class="why">System 5/5 · Result · 3/3</span>
+          <h3>To the phone, then to the doctor</h3>
+          <p data-v="ble">The chip antenna sends the signed result to the phone app over Bluetooth. The app uploads it, and the server issues a certificate the doctor can verify online.</p><p data-v="nfc">The processor writes the signed result into the NFC tag. The phone reads it with a tap on the result panel, through the coil printed underneath, even after the cells are out. The app uploads it and the server issues the certificate.</p>
+        </div>
+        <div data-l="id">
+          <span class="why">Sistem 5/5 · Hasil · 3/3</span>
+          <h3>Ke HP, lalu ke dokter</h3>
+          <p data-v="ble">Antena chip mengirim hasil bertanda tangan ke app di HP lewat Bluetooth. App mengunggahnya, dan server menerbitkan sertifikat yang bisa diverifikasi dokter secara online.</p><p data-v="nfc">Prosesor menuliskan hasil bertanda tangan ke tag NFC. HP membacanya dengan ditempelkan ke panel hasil, lewat koil yang tercetak di bawahnya, bahkan setelah baterai dikeluarkan. App mengunggahnya dan server menerbitkan sertifikat.</p>
         </div>
       </div>
     </div>
@@ -439,13 +610,13 @@ main { position: relative; z-index: 3; }
       <div class="card">
         <div data-l="en">
           <span class="why">Mechanism</span>
-          <h3>A hard stop sets the dose</h3>
-          <p>The vial lands on a ledge in the well, so the stroke, and with it the delivered volume and pressure, is fixed by the part rather than by how hard someone presses.</p>
+          <h3>A stand, then a fixed stroke</h3>
+          <p>Parking the vial on a detent turns the device into a stand: the user can stir the swab without holding the vial, and the test cannot start by accident. The stop ledge then ends every press at the same point, so the volume and pressure delivered depend on the part, not on how hard someone presses.</p>
         </div>
         <div data-l="id">
           <span class="why">Mekanisme</span>
-          <h3>Penahan menentukan takaran</h3>
-          <p>Vial berhenti di sebuah tepian di dalam sumur, sehingga panjang langkahnya, dan dengan itu volume dan tekanan yang dialirkan, ditentukan oleh bentuk part, bukan oleh seberapa keras orang menekan.</p>
+          <h3>Dudukan, lalu langkah yang pasti</h3>
+          <p>Vial yang terparkir di detent menjadikan alat sebagai dudukan: pengguna bisa mengaduk swab tanpa memegang vial, dan tes tidak bisa mulai tanpa sengaja. Tepian penahan lalu mengakhiri setiap tekanan di titik yang sama, sehingga volume dan tekanan ditentukan oleh part, bukan oleh seberapa keras orang menekan.</p>
         </div>
       </div>
     </div>
@@ -454,12 +625,12 @@ main { position: relative; z-index: 3; }
         <div data-l="en">
           <span class="why">Power</span>
           <h3>Nothing to switch on, nothing to drain</h3>
-          <p>The cells ship inside. In storage the circuit is fully open; the vial, pressed to start the test, pushes the vial switch, which turns the power latch on. The device then keeps itself on until the result is saved. The rear door exists only so the cells come out for recycling.</p>
+          <p>An on/off button is one more step to get wrong, and a device that idles in storage drains its cells. With the vial as the switch, the circuit draws 0 mA until the test starts. The door exists only so the cells can be taken out and recycled.</p>
         </div>
         <div data-l="id">
           <span class="why">Daya</span>
           <h3>Tidak perlu dinyalakan, tidak menguras baterai</h3>
-          <p>Baterai sudah terpasang dari pabrik. Selama disimpan, rangkaian terputus sepenuhnya; vial yang ditekan untuk memulai tes menekan saklar vial, yang menyalakan power latch. Setelah itu alat menjaga dirinya tetap menyala sampai hasil tersimpan. Pintu belakang hanya ada agar baterai bisa dikeluarkan untuk didaur ulang.</p>
+          <p>Tombol on/off adalah satu langkah lagi yang bisa salah, dan alat yang diam-diam menyala selama disimpan akan menguras baterai. Dengan vial sebagai saklar, rangkaian menarik 0 mA sampai tes dimulai. Pintu hanya ada agar baterai bisa dikeluarkan dan didaur ulang.</p>
         </div>
       </div>
     </div>
@@ -492,12 +663,12 @@ main { position: relative; z-index: 3; }
         <div data-l="en">
           <span class="why">Electronics</span>
           <h3>Signed at the source</h3>
-          <p>A per-device key lives inside the secure element and never leaves it.</p><p data-v="ble">A QR kit card pairs the phone with that one device. The four-layer board gives the chip antenna a solid ground plane at the board edge, away from the cells and the spreader.</p><p data-v="nfc">The record is encrypted with the secret on the QR kit card, so a device found in the bin gives nothing away. The NFC coil is printed on the board under the result panel, with no ground plane beneath it, so the phone couples through the cover. Every phone can scan the QR, but only phones with NFC can read the tag.</p>
+          <p>Signing inside the device means the result cannot be edited anywhere along the way: not on the phone, not in a PDF.</p><p data-v="ble">A QR kit card pairs the phone with that one device, so a neighbour's phone cannot read it. The four-layer board gives the antenna a solid ground plane, away from the cells and the spreader.</p><p data-v="nfc">The record is encrypted with the secret on the QR kit card, so a device found in the bin gives nothing away. The coil sits under the result panel with no ground plane beneath it, so the phone can read it through the cover. Every phone can scan the QR, but only phones with NFC can read the tag.</p>
         </div>
         <div data-l="id">
           <span class="why">Elektronik</span>
           <h3>Ditandatangani sejak sumbernya</h3>
-          <p>Kunci unik setiap alat tersimpan di dalam secure element dan tidak pernah keluar.</p><p data-v="ble">Kartu kit ber-QR memasangkan HP dengan satu alat itu saja. Board empat lapis memberi antena chip bidang ground utuh di tepi board, jauh dari baterai dan pelat pemanas.</p><p data-v="nfc">Data hasil dienkripsi dengan kode rahasia di kartu kit ber-QR, sehingga alat yang ditemukan di tempat sampah tidak membocorkan apa pun. Koil NFC dicetak di board tepat di bawah panel hasil, tanpa bidang ground di bawahnya, agar HP bisa terhubung menembus tutup. Semua HP bisa memindai QR, tetapi hanya HP ber-NFC yang bisa membaca tag.</p>
+          <p>Tanda tangan di dalam alat berarti hasil tidak bisa diubah di mana pun sepanjang jalan: tidak di HP, tidak di PDF.</p><p data-v="ble">Kartu kit ber-QR memasangkan HP dengan satu alat itu saja, sehingga HP tetangga tidak bisa membacanya. Board empat lapis memberi antena bidang ground yang utuh, jauh dari baterai dan pelat pemanas.</p><p data-v="nfc">Data hasil dienkripsi dengan kode rahasia di kartu kit ber-QR, sehingga alat yang ditemukan di tempat sampah tidak membocorkan apa pun. Koil berada di bawah panel hasil tanpa bidang ground di bawahnya, sehingga HP bisa membacanya menembus tutup. Semua HP bisa memindai QR, tetapi hanya HP ber-NFC yang bisa membaca tag.</p>
         </div>
       </div>
     </div>
@@ -685,22 +856,44 @@ const SHOTS = {
   "hero-turn":   { pos: V(1.25, 0.82, 0.3), tgt: V(0.05, 0.16, 0), ex: 0, ghost: [], hi: [], call: ["panel", "pipes"] },
   "explode-half":{ pos: V(1.6, 1.0, 2.0), tgt: V(-0.1, 0.55, 0), ex: 0.5, ghost: [], hi: [] },
   "explode-full":{ pos: V(2.9, 1.65, 3.55), tgt: V(-0.12, 1.0, 0), ex: 1, ghost: [], hi: [], labels: true },
-  "vial":        { pos: V(0.22, 0.52, 0.8), tgt: V(-0.3, 0.3, 0), ex: 0, fade: 0.94,
-                   ghost: ["top", "bottom", "door", "lid", "heater", "pcb", "batteries"], hi: [], call: ["vial", "oring", "spike", "ledge", "well"] },
-  "fluidics":    { pos: V(-0.12, 0.92, 0.42), tgt: V(-0.3, 0.12, 0), ex: 0, fade: 0.96,
-                   ghost: ["top", "bottom", "door", "lid", "vial", "heater", "pcb", "batteries"], hi: [], call: ["well", "conduit", "chamber", "vent"] },
-  "heater":      { pos: V(0.25, 0.42, 0.75), tgt: V(-0.3, 0.08, 0), ex: 0.28, fg: "heater", ghost: ["top", "bottom", "door", "vial", "lid", "cartridge"], hi: [], call: ["film", "spread", "ntc", "foam"] },
-  "optics":      { pos: V(-0.825, 0.51, 0.775), tgt: V(-0.24, 0.12, 0.06), ex: 0.32, fg: "cartridge", ghost: ["top", "bottom", "door", "vial", "heater"], hi: [], call: ["pd", "shroud", "chamber", "led", "sw", "conn", "flex", "tia"] },
-  "electronics": { pos: V(0.45, 0.62, 0.55), tgt: V(0.05, 0.05, 0.06), ex: 0.32, fg: "pcb", ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater"], hi: [], call: ["soc", "mcu", "se", "reg", "latch", "mosfet", "htrconn", "lidhdr", "ant", "coil"] },
+  // inside, by system: each shot labels (and lights) only the parts its step is about
+  "s-press":     { pos: V(0.22, 0.52, 0.8), tgt: V(-0.3, 0.3, 0), ex: 0, fade: 0.94,
+                   ghost: ["top", "bottom", "door", "lid", "heater", "pcb", "batteries"], hi: [], call: ["vial", "oring", "spike", "ledge"] },
+  "s-well":      { pos: V(-0.12, 0.92, 0.42), tgt: V(-0.3, 0.12, 0), ex: 0, fade: 0.96,
+                   ghost: ["top", "bottom", "door", "lid", "vial", "heater", "pcb", "batteries"], hi: [], call: ["well", "conduit"] },
+  "s-chambers":  { pos: V(-0.62, 0.8, 0.38), tgt: V(-0.3, 0.12, 0), ex: 0, fade: 0.96,
+                   ghost: ["top", "bottom", "door", "lid", "vial", "heater", "pcb", "batteries"], hi: [], call: ["chamber", "vent"] },
+  "h-stack":     { pos: V(0.25, 0.42, 0.75), tgt: V(-0.3, 0.08, 0), ex: 0.28, fg: "heater", ghost: ["top", "bottom", "door", "vial", "lid", "cartridge"], hi: [], call: ["film", "spread", "foam"] },
+  "h-ntc":       { pos: V(0.02, 0.32, 0.3), tgt: V(-0.23, 0.1, 0.03), ex: 0.28, fg: "heater", ghost: ["top", "bottom", "door", "vial", "lid", "cartridge"], hi: [], call: ["ntc"] },
+  "h-drive":     { pos: V(0.22, 0.42, -0.42), tgt: V(-0.05, 0.05, -0.07), ex: 0, fade: 0.94,
+                   ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "batteries"], hi: [], call: ["mosfet", "htrconn"] },
+  "p-cells":     { pos: V(-1.3, 0.2, 0.75), tgt: V(-0.55, -0.04, 0), ex: 0.22, ghost: ["top", "bottom", "cartridge", "heater", "vial", "lid"], hi: [], call: ["cells", "link", "door"] },
+  "p-switch":    { pos: V(0.05, 0.45, 0.32), tgt: V(-0.21, 0.2, 0), ex: 0, fade: 0.94,
+                   ghost: ["top", "bottom", "door", "cartridge", "heater", "pcb", "batteries"], hi: [], call: ["sw"] },
+  "p-latch":     { pos: V(0.3, 0.4, -0.38), tgt: V(0.04, 0.05, -0.13), ex: 0, fade: 0.94, ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater", "batteries"], hi: [], call: ["latch"] },
+  "p-reg":       { pos: V(0.3, 0.42, 0.32), tgt: V(0.04, 0.05, 0.05), ex: 0, fade: 0.94, ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater", "batteries"], hi: [], call: ["reg"] },
+  "o-led":       { pos: V(-0.1, 0.62, 0.56), tgt: V(-0.38, 0.05, 0.05), ex: 0, fade: 0.94, ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater", "batteries"], hi: [], call: ["led"] },
+  "o-chamber":   { pos: V(-0.825, 0.51, 0.775), tgt: V(-0.24, 0.12, 0.06), ex: 0.32, fg: "cartridge",
+                   ghost: ["top", "bottom", "door", "vial", "heater", "batteries"], hi: [], call: ["chamber"] },
+  // the photodiodes face down: lift the lid in the explode and look up at its underside
+  "o-pd":        { pos: V(0.1, -0.15, 0.55), tgt: V(-0.3, 0.15, 0), ex: 0.32, fg: "lid",
+                   ghost: ["top", "bottom", "door", "vial", "heater", "cartridge", "pcb", "batteries"], hi: [], call: ["pd", "shroud"] },
+  "o-amp":       { pos: V(0.2, 0.5, 0.45), tgt: V(-0.12, 0.13, 0.08), ex: 0, fade: 0.94,
+                   ghost: ["top", "bottom", "door", "vial", "cartridge", "heater", "batteries"], hi: [], call: ["tia", "flex", "conn", "lidhdr"] },
+  "r-soc":       { pos: V(0.3, 0.45, 0.45), tgt: V(0.03, 0.05, 0.13), ex: 0, fade: 0.94, ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater", "batteries"], hi: [], call: ["soc", "mcu"] },
+  "r-se":        { pos: V(0.22, 0.4, 0.38), tgt: V(-0.02, 0.05, 0.085), ex: 0, fade: 0.94, ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater", "batteries"], hi: [], call: ["se"] },
+  "r-link":      { pos: V(0.42, 0.4, 0.5), tgt: V(0.13, 0.05, 0.2), ex: 0, fade: 0.94, ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater", "batteries"], hi: [], call: ["ant"],
+                   // NFC: the coil is on the bottom layer, so the board goes see-through and only the NFC parts stay solid
+                   nfc: { pos: V(0.32, 0.78, 0.42), tgt: V(0.08, 0.03, 0.03), ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater", "batteries", "pcb"], hi: ["via_nfc", "tr_nfc_bridge"], call: ["tag", "coil"] } },
   "d-form":      { pos: V(0.3, 0.05, 1.15), tgt: V(-0.1, 0.02, 0), ex: 0, ghost: ["top", "bottom", "door"], hi: [], call: ["cells", "pcb"] },
   "d-chamber":   { pos: V(-0.18, 0.62, 0.3), tgt: V(-0.3, 0.12, 0), ex: 0, fade: 0.96, ghost: ["top", "bottom", "door", "lid", "vial", "pcb", "heater", "batteries"], hi: [], call: ["chamber", "vent"] },
   "d-vents":     { pos: V(-0.42, 0.85, 0.35), tgt: V(-0.3, 0.12, 0), ex: 0, fade: 0.96, ghost: ["top", "bottom", "door", "lid", "vial", "pcb", "heater", "batteries"], hi: [], call: ["vent", "conduit"] },
-  "d-vial":      { pos: V(-0.72, 0.52, 0.62), tgt: V(-0.3, 0.3, 0), ex: 0, fade: 0.94, ghost: ["bottom", "door", "lid", "heater", "pcb", "batteries"], hi: [], call: ["oring", "ledge", "bead", "detent"] },
-  "d-power":     { pos: V(-1.3, 0.2, 0.75), tgt: V(-0.55, -0.04, 0), ex: 0.22, ghost: ["top", "bottom", "cartridge", "heater", "vial"], hi: [], call: ["door", "cells", "link", "sw"] },
+  "d-vial":      { pos: V(-0.72, 0.52, 0.62), tgt: V(-0.3, 0.3, 0), ex: 0, fade: 0.94, ghost: ["bottom", "door", "lid", "heater", "pcb", "batteries"], hi: [], call: ["detent", "bead", "ledge"] },
+  "d-power":     { pos: V(-1.3, 0.2, 0.75), tgt: V(-0.55, -0.04, 0), ex: 0.22, ghost: ["top", "bottom", "cartridge", "heater", "vial"], hi: [], call: ["cells", "door"] },
   "d-materials": { pos: V(0.55, 0.55, 0.85), tgt: V(-0.3, 0.12, 0), ex: 0.42, fg: "heater", ghost: ["top", "bottom", "door", "vial", "lid"], hi: [], call: ["cart", "film", "spread", "spacer"] },
-  "d-board":     { pos: V(0.3, 0.55, 0.62), tgt: V(0.08, 0.04, 0.12), ex: 0.32, fg: "pcb", ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater"], hi: [], call: ["se", "soc", "ant"],
+  "d-board":     { pos: V(0.3, 0.55, 0.62), tgt: V(0.08, 0.04, 0.12), ex: 0.32, fg: "pcb", ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater"], hi: [], call: ["se", "ant"],
                    // NFC: the coil is on the bottom layer, so the board goes see-through and only the NFC parts stay solid
-                   nfc: { pos: V(0.32, 0.78, 0.42), tgt: V(0.08, 0.03, 0.03), ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater", "batteries", "pcb"], hi: ["via_nfc", "tr_nfc_bridge"], call: ["se", "mcu", "tag", "coil"] } },
+                   nfc: { pos: V(0.32, 0.78, 0.42), tgt: V(0.08, 0.03, 0.03), ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater", "batteries", "pcb"], hi: ["via_nfc", "tr_nfc_bridge"], call: ["se", "coil"] } },
   "rebuild":     { pos: V(1.9, 1.15, 2.3), tgt: V(-0.1, 0.6, 0), ex: 0.55, ghost: [], hi: [] },
   "finale":      { pos: V(1.2, 0.72, 0.62), tgt: V(-0.05, 0.16, 0), ex: 0, ghost: [], hi: [] },
 };
@@ -856,7 +1049,10 @@ function start() {
   load(variant);
   if (STILL) window.__aruna = { camera, models, get variant() { return variant; } };   // ?still: inspection hook
   const steps = [...document.querySelectorAll("[data-shot]")];
-  const railLinks = [...document.querySelectorAll("#rail a")];
+  const railLinks = [...document.querySelectorAll("#rail > a")];
+  const rail = document.getElementById("rail");
+  const subLinks = [...document.querySelectorAll("#rail .sub a")];
+  const sysSteps = [...document.querySelectorAll("[data-sys]")].filter((el) => el.classList.contains("step"));
   const chapters = [...document.querySelectorAll(".chapter")];
 
   function resize() {
@@ -1027,6 +1223,12 @@ function start() {
     let on = 0;
     chapters.forEach((c, i) => { if (c.getBoundingClientRect().top < vc) on = i; });
     railLinks.forEach((l, i) => l.classList.toggle("on", i === on));
+    // inside the "Inside" chapter, the rail also shows which system the reader is on
+    const inside = chapters[on] && chapters[on].id === "inside";
+    rail.classList.toggle("inside", inside);
+    let sys = -1;
+    if (inside) sysSteps.forEach((el) => { if (el.getBoundingClientRect().top < vc) sys = +el.dataset.sys; });
+    subLinks.forEach((l, i) => l.classList.toggle("on", i === Math.max(0, sys)));
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
