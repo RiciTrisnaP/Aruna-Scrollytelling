@@ -138,7 +138,7 @@ main { position: relative; z-index: 3; }
 }
 
 /* hero */
-#intro { min-height: 100vh; display: grid; align-content: end; padding-block: 0 12vh; max-width: 1100px; margin-inline: auto; }
+#intro { min-height: 100vh; display: grid; align-content: center; padding-block: 12vh 10vh; max-width: 1100px; margin-inline: auto; }
 #intro h1 {
   font: 500 clamp(46px, 8.2vw, 108px)/.98 var(--display); font-variation-settings: "SOFT" 100, "opsz" 144;
   letter-spacing: -.025em; margin: 16px 0 20px; max-width: 11ch; text-wrap: balance;
@@ -671,7 +671,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // fade: how far the ghosted groups fade (1 = gone)
 const SHOTS = {
   "hero":        { pos: V(0.95, 0.62, 1.15), tgt: V(-0.1, 0.16, 0), ex: 0, ghost: [], hi: [] },
-  "hero-turn":   { pos: V(-0.55, 0.75, 1.25), tgt: V(-0.12, 0.16, 0), ex: 0, ghost: [], hi: [], call: ["panel", "pipes"] },
+  "hero-turn":   { pos: V(1.25, 0.82, 0.3), tgt: V(0.05, 0.16, 0), ex: 0, ghost: [], hi: [], call: ["panel", "pipes"] },
   "explode-half":{ pos: V(1.6, 1.0, 2.0), tgt: V(-0.1, 0.55, 0), ex: 0.5, ghost: [], hi: [] },
   "explode-full":{ pos: V(2.9, 1.65, 3.55), tgt: V(-0.12, 1.0, 0), ex: 1, ghost: [], hi: [], labels: true },
   "vial":        { pos: V(0.22, 0.52, 0.8), tgt: V(-0.3, 0.3, 0), ex: 0, fade: 0.94,
@@ -691,7 +691,7 @@ const SHOTS = {
                    // NFC: the coil is on the bottom layer, so the board goes see-through and only the NFC parts stay solid
                    nfc: { pos: V(0.32, 0.78, 0.42), tgt: V(0.08, 0.03, 0.03), ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater", "batteries", "pcb"], hi: ["via_nfc", "tr_nfc_bridge"], call: ["se", "mcu", "tag", "coil"] } },
   "rebuild":     { pos: V(1.9, 1.15, 2.3), tgt: V(-0.1, 0.6, 0), ex: 0.55, ghost: [], hi: [] },
-  "finale":      { pos: V(-0.85, 0.6, 1.2), tgt: V(-0.08, 0.16, 0), ex: 0, ghost: [], hi: [] },
+  "finale":      { pos: V(1.2, 0.72, 0.62), tgt: V(-0.05, 0.16, 0), ex: 0, ghost: [], hi: [] },
 };
 
 // --- version and theme switches (the page copy follows CSS; the scene follows these)
@@ -761,7 +761,7 @@ function start() {
 
   let parts = [];
   let groupAnchors = {};
-  const HI = new THREE.Color(0xf2a7c3);
+  const HI = new THREE.Color(0xf2a7c3), HOT = new THREE.Color(0xff3d8b);
   const models = {};                     // per version: { scene, parts, anchors }, loaded on first use
   let variant = root$.dataset.variant;
 
@@ -877,7 +877,7 @@ function start() {
   const curPos = SHOTS.hero.pos.clone().sub(SHOTS.hero.tgt).multiplyScalar(1.9).add(SHOTS.hero.tgt), curTgt = SHOTS.hero.tgt.clone();
   let curEx = 0, clock = 0, last = performance.now();
   const tmp = new THREE.Vector3();
-  const isWide = (n, s) => s.ex >= 0.5 || n.startsWith("hero") || n === "finale";
+  const isWide = (n, s) => s.ex >= 0.5 || n === "hero" || n === "finale";
 
   // name tags for the highlighted parts: leader from the part to a label beside it, labels kept apart vertically
   const shown = new Set();
@@ -971,10 +971,15 @@ function start() {
         const isAct = actM && actM.some((h) => p.name.startsWith(h));
         if (actM) hiT = isAct ? 1 : hiT * 0.25;
         p.ghost = lerp(p.ghost, ghostT, k); p.glow = lerp(p.glow, hiT, k);
-        const op = p.baseOpacity * (1 - lerp(A.fade, B.fade, t) * p.ghost * (1 - p.glow));
+        p.act = lerp(p.act || 0, isAct ? 1 : 0, k);
+        p.dim = lerp(p.dim || 0, actM && !isAct ? 1 : 0, k);
+        const op = p.baseOpacity * (1 - lerp(A.fade, B.fade, t) * p.ghost * (1 - p.glow)) * (1 - 0.55 * p.dim);
         p.mat.opacity = op;
         p.mat.depthWrite = op > 0.6;
-        if (p.mat.emissive) p.mat.emissive.copy(p.em).lerp(HI, isAct ? 0.85 * p.glow : 0.5 * p.glow * pulse);
+        if (p.mat.emissive) {
+          p.mat.emissive.copy(p.em).lerp(HI, 0.5 * p.glow * pulse).lerp(HOT, 0.9 * p.act);
+          p.mat.emissiveIntensity = 1 + 1.8 * p.act;
+        }
       }
       const showLabels = (A.labels ? 1 - t : 0) + (B.labels ? t : 0) > 0.6;
       for (const g in tags) {
