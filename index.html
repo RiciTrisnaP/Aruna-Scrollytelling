@@ -668,18 +668,6 @@ main { position: relative; z-index: 3; }
       <div data-l="en"><div class="eyebrow">Reconstruction</div><h2>Back together, sealed and <em>single-use</em></h2></div>
       <div data-l="id"><div class="eyebrow">Perakitan ulang</div><h2>Kembali utuh, tersegel dan <em>sekali pakai</em></h2></div>
     </div>
-    <div class="step" data-shot="rebuild">
-      <div class="card">
-        <div data-l="en">
-          <h3>One downward motion per layer</h3>
-          <p>The stack goes back in the order it came out: cells, board, heater, cartridge, optics, cover, vial. Four nylon screws clamp the warm stack; the shells snap together.</p>
-        </div>
-        <div data-l="id">
-          <h3>Satu gerakan ke bawah per lapisan</h3>
-          <p>Tumpukan kembali sesuai urutan saat dibongkar: baterai, board, pemanas, cartridge, optik, tutup, vial. Empat sekrup nilon menjepit tumpukan pemanas; kedua cangkang saling mengunci.</p>
-        </div>
-      </div>
-    </div>
     <div class="step" data-shot="finale">
       <div class="card">
         <div data-l="en">
@@ -936,7 +924,6 @@ const SHOTS = {
   "d-board":     { pos: V(0.3, 0.55, 0.62), tgt: V(0.08, 0.04, 0.12), ex: 0.32, fg: "pcb", ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater"], hi: [], call: ["se", "ant"],
                    // NFC: the coil is on the bottom layer, so the board goes see-through and only the NFC parts stay solid
                    nfc: { pos: V(0.32, 0.78, 0.42), tgt: V(0.08, 0.03, 0.03), ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater", "batteries", "pcb"], hi: ["via_nfc", "tr_nfc_bridge"], call: ["se", "coil"] } },
-  "rebuild":     { pos: V(1.9, 1.15, 2.3), tgt: V(-0.1, 0.6, 0), ex: 0.55, ghost: [], hi: [] },
   "finale":      { pos: V(1.2, 0.72, 0.62), tgt: V(-0.05, 0.16, 0), ex: 0, ghost: [], hi: [] },
 };
 
