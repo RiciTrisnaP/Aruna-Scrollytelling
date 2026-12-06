@@ -1,0 +1,529 @@
+<meta charset="utf-8">
+<title>Inside Aruna</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a fixed 3D stage behind the page; chapters scroll over it as text steps that drive the camera. */
+:root {
+  --ink: #0f1124;          /* night navy, the stage */
+  --ink-2: #181b35;        /* raised panel */
+  --paper: #f3eef2;        /* warm white text */
+  --mute: #a8a3bd;         /* secondary text */
+  --blush: #f08fb4;        /* Aruna pink, the one accent */
+  --navy: #3a4bd6;         /* wordmark blue, for data marks */
+  --line: rgba(243, 238, 242, 0.14);
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "Instrument Sans", "Inter", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color-scheme: dark;
+}
+html { background: var(--ink); }
+[hidden] { display: none !important; }
+body {
+  background: var(--ink); color: var(--paper); font: 400 17px/1.6 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  overflow-x: hidden;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--ink); }
+
+#stage { position: fixed; inset: 0; z-index: 0; }
+/* a quiet scrim on the text side, so copy stays readable over the model */
+#scrim { position: fixed; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 82%, transparent) 0%, color-mix(in srgb, var(--ink) 40%, transparent) 38%, transparent 60%); }
+@media (max-width: 720px) { #scrim { background: linear-gradient(0deg, color-mix(in srgb, var(--ink) 85%, transparent) 0%, transparent 55%); } }
+#stage canvas { display: block; width: 100%; height: 100%; }
+#fallback { position: fixed; inset: 0; z-index: 0; display: grid; place-items: center; background: var(--ink); }
+#fallback img { max-width: min(90vw, 1100px); border-radius: 12px; opacity: .92; }
+#loading {
+  position: fixed; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 4;
+  font: 500 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mute);
+  background: color-mix(in srgb, var(--ink-2) 85%, transparent); padding: 10px 14px; border-radius: 999px; border: 1px solid var(--line);
+}
+#labels { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+.tag {
+  position: absolute; transform: translate(-50%, -50%); white-space: nowrap;
+  font: 500 11.5px/1 var(--mono); letter-spacing: .04em; color: var(--paper);
+  background: color-mix(in srgb, var(--ink) 78%, transparent); border: 1px solid var(--line); padding: 6px 9px; border-radius: 6px;
+  opacity: 0; transition: opacity .25s;
+}
+.tag::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--blush); margin-right: 7px; vertical-align: 1px; }
+
+/* chapter rail */
+#rail {
+  position: fixed; z-index: 5; right: max(18px, env(safe-area-inset-right, 0px)); top: 50%; transform: translateY(-50%);
+  display: grid; gap: 14px; font: 500 11px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase;
+}
+#rail a { display: flex; align-items: center; gap: 10px; justify-content: flex-end; color: var(--mute); text-decoration: none; }
+#rail a span { opacity: 0; transition: opacity .2s; }
+#rail a::after { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--mute); }
+#rail a.on { color: var(--paper); }
+#rail a.on span, #rail a:hover span, #rail a:focus-visible span { opacity: 1; }
+#rail a.on::after { background: var(--blush); border-color: var(--blush); }
+#rail a:focus-visible { outline: 2px solid var(--blush); outline-offset: 4px; border-radius: 4px; }
+
+/* scrolling content */
+main { position: relative; z-index: 3; }
+.chapter { position: relative; }
+.chapter-head {
+  min-height: 70vh; display: grid; align-content: end; padding-block: 18vh 6vh; max-width: 1100px; margin-inline: auto;
+}
+.eyebrow { font: 500 12px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--blush); }
+.chapter-head h2 { font: 700 clamp(34px, 5.4vw, 64px)/1.02 var(--display); letter-spacing: -.02em; margin: 14px 0 0; text-wrap: balance; max-width: 15ch; }
+.step { min-height: 92vh; display: grid; align-items: center; max-width: 1100px; margin-inline: auto; }
+.step:last-child { min-height: 110vh; }
+.card {
+  width: min(430px, 100%); justify-self: start; background: color-mix(in srgb, var(--ink-2) 88%, transparent);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  border: 1px solid var(--line); border-radius: 14px; padding: 24px 24px 22px; display: grid; gap: 12px;
+}
+.step.right .card { justify-self: start; }
+.card h3 { font: 700 24px/1.15 var(--display); letter-spacing: -.01em; margin: 0; text-wrap: balance; }
+.card p { margin: 0; color: color-mix(in srgb, var(--paper) 86%, var(--mute)); }
+.card .why { font: 500 11px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--blush); }
+.card ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; color: color-mix(in srgb, var(--paper) 86%, var(--mute)); }
+.spec { display: flex; flex-wrap: wrap; gap: 8px; }
+.spec b { font: 500 12px/1 var(--mono); color: var(--paper); background: var(--ink); border: 1px solid var(--line); padding: 7px 9px; border-radius: 6px; font-variant-numeric: tabular-nums; }
+
+/* hero */
+#intro { min-height: 100vh; display: grid; align-content: end; padding-block: 0 12vh; max-width: 1100px; margin-inline: auto; }
+#intro h1 { font: 700 clamp(44px, 8vw, 104px)/.95 var(--display); letter-spacing: -.035em; margin: 16px 0 18px; max-width: 11ch; text-wrap: balance; }
+#intro h1 em { font-style: normal; color: var(--blush); }
+#intro .lede { max-width: 46ch; font-size: 19px; color: color-mix(in srgb, var(--paper) 88%, var(--mute)); margin: 0 0 22px; }
+.cue { margin-top: 26px; font: 500 12px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--mute); }
+
+/* finale */
+.numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.numbers div { background: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 4px; min-width: 0; }
+.numbers strong { font: 700 26px/1 var(--display); font-variant-numeric: tabular-nums; }
+.numbers span { font-size: 13px; color: var(--mute); line-height: 1.35; }
+.foot { max-width: 1100px; margin-inline: auto; padding-block: 0 calc(40px + env(safe-area-inset-bottom, 0px)); font-size: 13px; color: var(--mute); }
+
+@media (max-width: 720px) {
+  body { font-size: 16px; }
+  #rail { display: none; }
+  .step { align-items: end; padding-block: 0 8vh; }
+  .step.right .card { justify-self: start; margin-right: 0; }
+  .card { padding: 18px; }
+  .chapter-head { min-height: 55vh; }
+}
+@media (prefers-reduced-motion: reduce) { .tag, #rail a span { transition: none; } }
+</style>
+
+<div id="stage" aria-hidden="true"></div>
+<div id="fallback" hidden><img src="hero.jpg" alt="Aruna v1.4 HPV self-test, rendered from the 3D concept model"></div>
+<div id="scrim" aria-hidden="true"></div>
+<div id="labels" aria-hidden="true"></div>
+<div id="loading" role="status">Loading 3D model · 4 MB</div>
+
+<nav id="rail" aria-label="Chapters">
+  <a href="#intro" data-ch="0"><span>Introduction</span></a>
+  <a href="#deconstruction" data-ch="1"><span>Deconstruction</span></a>
+  <a href="#inside" data-ch="2"><span>Inside</span></a>
+  <a href="#decisions" data-ch="3"><span>Design decisions</span></a>
+  <a href="#reconstruction" data-ch="4"><span>Reconstruction</span></a>
+</nav>
+
+<main>
+  <!-- 1 Introduction -->
+  <section class="chapter" data-ch="0">
+    <div id="intro" class="step" data-shot="hero">
+      <div>
+        <div class="eyebrow">Aruna v1.4 · concept model</div>
+        <h1>HPV screening that fits in a <em>palm</em>.</h1>
+        <p class="lede">A single-use self-test for the HPV types behind most cervical cancer. Swab, press the vial, and read a signed result in about 45 minutes, at home.</p>
+        <div class="spec"><b>96 × 52 mm</b><b>5 sealed reactions</b><b>LAMP at 65 °C</b><b>2× AA, factory-fitted</b><b>Bluetooth LE</b></div>
+        <div class="cue">Scroll to take it apart</div>
+      </div>
+    </div>
+    <div class="step right" data-shot="hero-turn">
+      <div class="card">
+        <h3>A clinic test, made into an object</h3>
+        <p>HPV testing today means a clinic visit and a lab. Aruna puts the sample handling, heating, optical reading and result reporting into one sealed body that you use once and recycle.</p>
+        <p>The shape follows a proven home molecular test: long, narrow and rounded, with the vial standing at the rear and the result panel on the sloping front.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 Deconstruction -->
+  <section class="chapter" id="deconstruction" data-ch="1">
+    <div class="chapter-head"><div><div class="eyebrow">Deconstruction</div><h2>Nine parts, stacked like a sandwich</h2></div></div>
+    <div class="step" data-shot="explode-half">
+      <div class="card">
+        <h3>Everything lifts along one axis</h3>
+        <p>Every layer sits directly above the one below it. That keeps assembly to a single downward motion and lets the heater, cartridge and optics share one vertical stack over the batteries.</p>
+      </div>
+    </div>
+    <div class="step right" data-shot="explode-full">
+      <div class="card">
+        <h3>From the base up</h3>
+        <ul>
+          <li>Bottom shell with a closed battery bay</li>
+          <li>Battery door carrying the series-link strip</li>
+          <li>Two AA cells, under the electronics</li>
+          <li>Main PCB: Bluetooth SoC, secure element, power</li>
+          <li>Heater stack: film, aluminium spreader, foam</li>
+          <li>Cartridge with five reaction chambers</li>
+          <li>Optical lid: photodiodes, amplifiers, vial switch</li>
+          <li>Top cover with the result panel</li>
+          <li>Sample vial with swab</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 Inside -->
+  <section class="chapter" id="inside" data-ch="2">
+    <div class="chapter-head"><div><div class="eyebrow">Internal structure</div><h2>From one press to one result</h2></div></div>
+    <div class="step" data-shot="vial">
+      <div class="card">
+        <span class="why">Step 1 · the press</span>
+        <h3>The vial is also the pump</h3>
+        <p>An O-ring near the vial base seals it in the well. Pressing down compresses the trapped air like a syringe, a spike opens the foil, and the vial stops on a ledge with a click. The same click closes the vial switch and wakes the device.</p>
+      </div>
+    </div>
+    <div class="step right" data-shot="fluidics">
+      <div class="card">
+        <span class="why">Step 2 · the split</span>
+        <h3>Five ports, five conduits, five chambers</h3>
+        <p>The sample leaves the well through five floor ports. Each runs through its own serpentine conduit, about 38 mm long, into a 25 µL chamber holding dried LAMP reagents.</p>
+        <p>Each chamber fills from its low end. A porous vent at the high end lets air out, then swells shut when the liquid reaches it.</p>
+      </div>
+    </div>
+    <div class="step" data-shot="heater">
+      <div class="card">
+        <span class="why">Step 3 · the heat</span>
+        <h3>65 °C for 45 minutes, from two AA cells</h3>
+        <p>A polyimide heater film under an aluminium spreader holds all five chambers at the same temperature. An NTC sensor closes the control loop, and a foam pad keeps the heat from reaching the electronics below.</p>
+      </div>
+    </div>
+    <div class="step right" data-shot="optics">
+      <div class="card">
+        <span class="why">Step 4 · the reading</span>
+        <h3>Light in below, light out above</h3>
+        <p>Each chamber sits between a green LED on the main board and a shrouded photodiode on the optical lid. When LAMP copies HPV DNA, the pH dye shifts from pink to yellow, and the light reaching the photodiode changes.</p>
+      </div>
+    </div>
+    <div class="step" data-shot="electronics">
+      <div class="card">
+        <span class="why">Step 5 · the result</span>
+        <h3>A result a doctor can verify</h3>
+        <p>A buck-boost regulator keeps 3.3 V as the cells sag under the heater. The Bluetooth SoC runs the test and lights the panel. A secure element signs the result, so the phone app can turn it into a certificate the doctor checks online.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 Design decisions -->
+  <section class="chapter" id="decisions" data-ch="3">
+    <div class="chapter-head"><div><div class="eyebrow">Design decisions</div><h2>Why it looks and works this way</h2></div></div>
+    <div class="step right" data-shot="d-form">
+      <div class="card">
+        <span class="why">Shape</span>
+        <h3>Cells under the board, not beside it</h3>
+        <p>Stacking the two AA cells beneath the PCB narrows the body to 52 mm, so it sits in one hand and on a bathroom shelf. The sloped top tilts the result panel toward the reader.</p>
+      </div>
+    </div>
+    <div class="step" data-shot="d-chamber">
+      <div class="card">
+        <span class="why">Geometry</span>
+        <h3>Lozenge chambers on an 8° slope</h3>
+        <p>A bubble on the light path ruins the reading. Each chamber is a rounded lozenge whose ceiling rises 8° toward its vent, so the liquid front sweeps the air ahead of it and out. 25 µL is the standard LAMP reaction volume.</p>
+      </div>
+    </div>
+    <div class="step right" data-shot="d-vents">
+      <div class="card">
+        <span class="why">Isolation</span>
+        <h3>No oil, no valves</h3>
+        <p>The five reactions must not mix. Once every vent has sealed, nothing can flow, and the only path between chambers is diffusion along two 38 mm conduits, which takes far longer than the 45-minute run.</p>
+      </div>
+    </div>
+    <div class="step" data-shot="d-vial">
+      <div class="card">
+        <span class="why">Mechanism</span>
+        <h3>A hard stop sets the dose</h3>
+        <p>The vial lands on a ledge in the well, so the stroke, and with it the delivered volume and pressure, is fixed by the part rather than by how hard someone presses.</p>
+      </div>
+    </div>
+    <div class="step right" data-shot="d-power">
+      <div class="card">
+        <span class="why">Power</span>
+        <h3>Nothing to switch on, nothing to drain</h3>
+        <p>The cells ship inside. In storage the circuit is fully open; the press that starts the test also powers the device through a latch. The rear door exists only so the cells come out for recycling.</p>
+      </div>
+    </div>
+    <div class="step" data-shot="d-materials">
+      <div class="card">
+        <span class="why">Materials</span>
+        <h3>Each material earns its place</h3>
+        <ul>
+          <li>Clear polycarbonate cartridge: optical windows and 65 °C stability</li>
+          <li>Polyimide heater film: thin, flexible, even heat</li>
+          <li>Aluminium spreader: about 200 W/m·K, so every chamber sees the same temperature</li>
+          <li>Nylon standoffs: about 0.25 W/m·K, so little heat leaks into the board</li>
+        </ul>
+      </div>
+    </div>
+    <div class="step right" data-shot="d-board">
+      <div class="card">
+        <span class="why">Electronics</span>
+        <h3>Signed at the source</h3>
+        <p>A per-device key lives inside the secure element and never leaves it. A QR kit card pairs the phone with that one device. The four-layer board gives the chip antenna a solid ground plane at the board edge, away from the cells and the spreader.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 Reconstruction -->
+  <section class="chapter" id="reconstruction" data-ch="4">
+    <div class="chapter-head"><div><div class="eyebrow">Reconstruction</div><h2>Back together, sealed and single-use</h2></div></div>
+    <div class="step" data-shot="rebuild">
+      <div class="card">
+        <h3>One downward motion per layer</h3>
+        <p>The stack goes back in the order it came out: cells, board, heater, cartridge, optics, cover, vial. Four nylon screws clamp the hot stack; the shells snap together.</p>
+      </div>
+    </div>
+    <div class="step right" data-shot="finale">
+      <div class="card">
+        <h3>From concept model to clinic-grade product</h3>
+        <div class="numbers">
+          <div><strong>≈ Rp320k</strong><span>estimated cost per device at 1,000 units (≈ $17)</span></div>
+          <div><strong>30–33 mo</strong><span>planned path to mass production</span></div>
+          <div><strong>25 µL</strong><span>per reaction, five reactions per test</span></div>
+          <div><strong>0 mA</strong><span>drawn in storage, until the vial is pressed</span></div>
+        </div>
+        <p>Next: assay feasibility in the lab (months 1–4), then engineering prototypes, clinical study and Kemenkes registration.</p>
+      </div>
+    </div>
+  </section>
+  <p class="foot">Aruna v1.4 concept model. Figures are engineering estimates; the device has not been clinically validated.</p>
+</main>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const stage = document.getElementById("stage");
+const loading = document.getElementById("loading");
+
+// --- groups: every part in the GLB carries its assembly group in glTF extras ("group")
+// exploded lift per group in mm (from the Blender model), scaled down for the screen
+const EXPLODE = { bottom: 0, door: 16, batteries: 32, pcb: 66, heater: 118, cartridge: 172, lid: 202, top: 248, vial: 294 };
+const DOOR_OUT = -30;   // mm, the door also slides rearward
+const LIFT = 0.62;      // screen scale for the explode
+const S = 10;           // scene units per metre (model is in metres)
+
+// --- shots: camera position, target, explode 0..1, ghosted groups, highlighted mesh-name prefixes
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const SHOTS = {
+  "hero":        { pos: V(0.95, 0.62, 1.15), tgt: V(-0.1, 0.16, 0), ex: 0, ghost: [], hi: [] },
+  "hero-turn":   { pos: V(-0.55, 0.75, 1.25), tgt: V(-0.12, 0.16, 0), ex: 0, ghost: [], hi: ["result_panel", "lens_", "lightpipe"] },
+  "explode-half":{ pos: V(1.6, 1.0, 2.0), tgt: V(-0.1, 0.55, 0), ex: 0.5, ghost: [], hi: [] },
+  "explode-full":{ pos: V(2.9, 1.65, 3.55), tgt: V(-0.12, 1.0, 0), ex: 1, ghost: [], hi: [], labels: true },
+  "vial":        { pos: V(-0.05, 0.62, 0.62), tgt: V(-0.3, 0.26, 0), ex: 0.18, ghost: ["top", "bottom", "door"], hi: ["vial_oring", "pierce_spike", "well_stop_ledge", "vial_body", "inlet_well"] },
+  "fluidics":    { pos: V(-0.3, 0.95, 0.42), tgt: V(-0.3, 0.2, 0), ex: 0.28, ghost: ["top", "bottom", "door", "lid", "vial"], hi: ["conduit_liquid", "chamber_liquid", "vent_plug"] },
+  "heater":      { pos: V(0.25, 0.42, 0.75), tgt: V(-0.3, 0.16, 0), ex: 0.28, ghost: ["top", "bottom", "door", "vial", "lid"], hi: ["polyimide_heater", "al_spreader", "ntc", "insulation_pad"] },
+  "optics":      { pos: V(-0.75, 0.48, 0.55), tgt: V(-0.3, 0.24, 0), ex: 0.32, ghost: ["top", "bottom", "door", "vial", "heater"], hi: ["excite_led", "photodiode", "shroud", "chamber_liquid"] },
+  "electronics": { pos: V(0.45, 0.62, 0.55), tgt: V(0.05, 0.1, 0.06), ex: 0.32, ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater"], hi: ["ble_", "secure_element", "regulator", "power_latch", "latch_"] },
+  "d-form":      { pos: V(0.3, 0.05, 1.15), tgt: V(-0.1, 0.02, 0), ex: 0, ghost: ["top", "bottom", "door"], hi: ["aa_body", "aa_band", "main_pcb"] },
+  "d-chamber":   { pos: V(-0.18, 0.62, 0.3), tgt: V(-0.3, 0.12, 0), ex: 0.28, ghost: ["top", "bottom", "door", "lid", "vial", "pcb"], hi: ["chamber_liquid"] },
+  "d-vents":     { pos: V(-0.42, 0.85, 0.35), tgt: V(-0.3, 0.14, 0), ex: 0.28, ghost: ["top", "bottom", "door", "lid", "vial", "pcb"], hi: ["vent_plug", "conduit_liquid"] },
+  "d-vial":      { pos: V(-0.62, 0.5, 0.62), tgt: V(-0.3, 0.3, 0), ex: 0.12, ghost: ["top", "bottom", "door"], hi: ["vial_oring", "well_stop_ledge", "vial_park_bead", "port_detent_ring"] },
+  "d-power":     { pos: V(-1.05, 0.2, 0.75), tgt: V(-0.3, -0.04, 0), ex: 0.22, ghost: ["top", "bottom", "lid", "cartridge", "heater", "vial"], hi: ["battery_door", "aa_body", "strip_series_link", "vial_switch"] },
+  "d-materials": { pos: V(0.55, 0.55, 0.85), tgt: V(-0.3, 0.12, 0), ex: 0.42, ghost: ["top", "bottom", "door", "vial", "lid"], hi: ["al_spreader", "polyimide_heater", "spacer_", "standoff_", "cartridge_disk"] },
+  "d-board":     { pos: V(0.3, 0.55, 0.62), tgt: V(0.08, 0.06, 0.12), ex: 0.32, ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater"], hi: ["secure_element", "ble_chip_antenna", "ble_keepout", "ble_soc"] },
+  "rebuild":     { pos: V(1.9, 1.15, 2.3), tgt: V(-0.1, 0.6, 0), ex: 0.55, ghost: [], hi: [] },
+  "finale":      { pos: V(-0.85, 0.6, 1.2), tgt: V(-0.08, 0.16, 0), ex: 0, ghost: [], hi: [] },
+};
+
+// --- renderer
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
+} catch (e) { renderer = null; }
+if (!renderer) {
+  document.getElementById("fallback").hidden = false;
+  loading.textContent = "3D view unavailable, showing a render";
+} else {
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.setClearColor(0x0f1124, 1);
+  stage.appendChild(renderer.domElement);
+  start();
+}
+
+function start() {
+  const scene = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+  const key = new THREE.DirectionalLight(0xffffff, 1.4); key.position.set(2, 4, 3); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xf08fb4, 0.9); rim.position.set(-3, 1.5, -2); scene.add(rim);
+  scene.add(new THREE.HemisphereLight(0xdcdcff, 0x1a1530, 0.35));
+
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 50);
+  const root = new THREE.Group(); root.scale.setScalar(S); scene.add(root);
+
+  // floor glow
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(1.6, 64),
+    new THREE.MeshBasicMaterial({ color: 0x23264a, transparent: true, opacity: 0.55 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -0.172; scene.add(floor);
+
+  const parts = [];            // {mesh, group, base: Vector3, mat, hi, baseEmissive}
+  const groupAnchors = {};     // group -> Vector3 (local, mm-space centre)
+  const labelsEl = document.getElementById("labels");
+  const LABEL_TEXT = { bottom: "Bottom shell + battery bay", door: "Battery door", batteries: "2× AA cells", pcb: "Main PCB",
+    heater: "Heater stack", cartridge: "Cartridge, 5 × 25 µL", lid: "Optical lid", top: "Top cover + result panel", vial: "Sample vial" };
+  const tags = {};
+  for (const g of Object.keys(LABEL_TEXT)) {
+    const t = document.createElement("div"); t.className = "tag"; t.textContent = LABEL_TEXT[g]; labelsEl.appendChild(t); tags[g] = t;
+  }
+
+  // the model ships as base64 text (the artifact host serves .txt, not .glb), decoded here
+  const onModel = (gltf) => {
+    const list = [...gltf.scene.children];
+    const boxes = {};
+    list.forEach((obj) => {
+      const group = obj.userData.group || "bottom";
+      obj.traverse((m) => {
+        if (!m.isMesh) return;
+        const mat = m.material.clone();
+        mat.transparent = true;
+        m.material = mat;
+        m.castShadow = false;
+        const baseOpacity = mat.opacity;
+        const em = mat.emissive ? mat.emissive.clone() : new THREE.Color(0, 0, 0);
+        parts.push({ mesh: obj, group, mat, baseOpacity, em, name: obj.name, ghost: 0, glow: 0 });
+      });
+      const box = new THREE.Box3().setFromObject(obj);
+      boxes[group] = boxes[group] ? boxes[group].union(box) : box;
+      obj.userData.group = group;
+    });
+    for (const g in boxes) groupAnchors[g] = boxes[g].getCenter(new THREE.Vector3());
+    gltf.scene.children.forEach((o) => { o.userData.base = o.position.clone(); });
+    root.add(gltf.scene);
+    loading.hidden = true;
+    ready = true;
+  };
+  const onFail = () => {
+    document.getElementById("fallback").hidden = false;
+    loading.textContent = "Could not load the 3D model, showing a render";
+  };
+  fetch("aruna-glb.txt").then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); }).then((b64) => {
+    const bin = atob(b64.trim()), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    new GLTFLoader().parse(bytes.buffer, "", onModel, onFail);
+  }).catch(onFail);
+
+  let ready = false;
+  const steps = [...document.querySelectorAll("[data-shot]")];
+  const railLinks = [...document.querySelectorAll("#rail a")];
+  const chapters = [...document.querySelectorAll(".chapter")];
+
+  function resize() {
+    const w = innerWidth, h = innerHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    // narrow screens: pull back so the object still fits; wide screens: shift the object right of the copy
+    camera.fov = w < 720 ? 44 : 32;
+    if (w >= 720) camera.setViewOffset(w, h, -w * 0.17, 0, w, h); else camera.clearViewOffset();
+    camera.updateProjectionMatrix();
+  }
+  addEventListener("resize", resize); resize();
+
+  const ease = (t) => t * t * (3 - 2 * t);
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  // which two shots are we between, and how far
+  function currentBlend() {
+    const vc = innerHeight * 0.5;
+    const centers = steps.map((el) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; });
+    if (vc <= centers[0]) return [steps[0].dataset.shot, steps[0].dataset.shot, 0];
+    for (let i = 0; i < centers.length - 1; i++) {
+      if (vc >= centers[i] && vc < centers.at(i + 1)) {
+        const t = (vc - centers[i]) / (centers.at(i + 1) - centers[i]);
+        return [steps[i].dataset.shot, steps[i + 1].dataset.shot, ease(Math.min(1, Math.max(0, t)))];
+      }
+    }
+    const last = steps.at(-1).dataset.shot;
+    return [last, last, 0];
+  }
+
+  const camPos = new THREE.Vector3(), camTgt = new THREE.Vector3();
+  const curPos = SHOTS.hero.pos.clone().sub(SHOTS.hero.tgt).multiplyScalar(1.9).add(SHOTS.hero.tgt), curTgt = SHOTS.hero.tgt.clone();
+  let curEx = 0, clock = 0, last = performance.now();
+  const tmp = new THREE.Vector3();
+
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
+    const [a, b, t] = currentBlend();
+    const A = SHOTS[a], B = SHOTS[b];
+    camPos.lerpVectors(A.pos, B.pos, t); camTgt.lerpVectors(A.tgt, B.tgt, t);
+    // wide shots are pulled back further than close-ups; phones pull back more
+    const far = lerp(A.ex >= 0.5 || a.startsWith("hero") || a === "finale" ? 1.9 : 1.3,
+                     B.ex >= 0.5 || b.startsWith("hero") || b === "finale" ? 1.9 : 1.3, t) * (innerWidth < 720 ? 1.35 : 1);
+    camPos.sub(camTgt).multiplyScalar(far).add(camTgt);
+    const ex = lerp(A.ex, B.ex, t);
+    // gentle drift on the hero shots only
+    if (!reduce && (a === "hero" || a === "finale") && t < 0.05) {
+      const ang = Math.sin(clock * 0.25) * 0.12;
+      camPos.sub(camTgt).applyAxisAngle(new THREE.Vector3(0, 1, 0), ang).add(camTgt);
+    }
+    const k = reduce ? 1 : 1 - Math.pow(0.0009, dt);   // smooth follow
+    curPos.lerp(camPos, k); curTgt.lerp(camTgt, k); curEx = lerp(curEx, ex, k);
+    camera.position.copy(curPos); camera.lookAt(curTgt);
+
+    if (ready) {
+      const gA = new Set(A.ghost), gB = new Set(B.ghost);
+      const pulse = reduce ? 1 : 0.65 + 0.35 * Math.sin(clock * 3);
+      for (const p of parts) {
+        const o = p.mesh;
+        const g = o.userData.group;
+        const lift = (EXPLODE[g] || 0) * curEx * LIFT / 1000;
+        const back = g === "door" ? DOOR_OUT * curEx / 1000 : 0;
+        o.position.set(o.userData.base.x + back, o.userData.base.y + lift, o.userData.base.z);
+        const ghostT = lerp(gA.has(g) ? 1 : 0, gB.has(g) ? 1 : 0, t);
+        const hiA = A.hi.some((h) => p.name.startsWith(h)) ? 1 : 0, hiB = B.hi.some((h) => p.name.startsWith(h)) ? 1 : 0;
+        const hiT = lerp(hiA, hiB, t);
+        p.ghost = lerp(p.ghost, ghostT, k); p.glow = lerp(p.glow, hiT, k);
+        const op = p.baseOpacity * (1 - 0.88 * p.ghost * (1 - p.glow));
+        p.mat.opacity = op;
+        p.mat.depthWrite = op > 0.6;
+        if (p.mat.emissive) p.mat.emissive.copy(p.em).lerp(new THREE.Color(0xf08fb4), 0.55 * p.glow * pulse);
+      }
+      // labels on the full explode
+      const showLabels = (A.labels ? 1 - t : 0) + (B.labels ? t : 0) > 0.6;
+      for (const g in tags) {
+        const anchor = groupAnchors[g];
+        if (!anchor) continue;
+        tmp.copy(anchor);
+        tmp.y += (EXPLODE[g] || 0) * curEx * LIFT / 1000;
+        if (g === "door") tmp.x += DOOR_OUT * curEx / 1000;
+        tmp.multiplyScalar(S).project(camera);
+        const x = (tmp.x * 0.5 + 0.5) * innerWidth, y = (-tmp.y * 0.5 + 0.5) * innerHeight;
+        const el = tags[g];
+        el.style.left = `${Math.min(innerWidth - 90, Math.max(90, x + 120))}px`;
+        el.style.top = `${y}px`;
+        el.style.opacity = showLabels && innerWidth >= 720 ? 1 : 0;
+      }
+    }
+    renderer.render(scene, camera);
+
+    // chapter rail
+    const vc = innerHeight * 0.5;
+    let on = 0;
+    chapters.forEach((c, i) => { if (c.getBoundingClientRect().top < vc) on = i; });
+    railLinks.forEach((l, i) => l.classList.toggle("on", i === on));
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+</script>
