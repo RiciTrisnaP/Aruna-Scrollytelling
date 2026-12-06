@@ -12,25 +12,44 @@
     if (!l) l = (navigator.language || "en").toLowerCase().indexOf("id") === 0 ? "id" : "en";
     document.documentElement.dataset.lang = l;
     document.documentElement.lang = l;
+    // version: Bluetooth or NFC (saved choice, else Bluetooth); theme: saved choice, else the system's
+    var v = null, t = null;
+    try { v = localStorage.getItem("aruna-variant"); t = localStorage.getItem("aruna-theme"); } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (q.get("v") === "nfc" || q.get("v") === "ble") v = q.get("v");
+    document.documentElement.dataset.variant = v === "nfc" ? "nfc" : "ble";
+    if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
   })();
 </script>
 <style>
-/* Layout: a fixed 3D stage in dusk plum behind the page; chapters scroll over it as soft cards that drive the camera. */
+/* Layout: a fixed 3D stage behind the page; chapters scroll over it as soft cards that drive the camera.
+   Token names describe the dark look (--plum = page, --petal = text); light mode swaps their values. */
 :root {
-  --plum: #2a1b2e;         /* the stage, dusk plum */
-  --plum-2: #3a2641;       /* raised card */
-  --petal: #fbeef3;        /* text, petal white */
-  --mist: #cdb8cf;         /* secondary text */
-  --rose: #f2a7c3;         /* Aruna rose, the one accent */
-  --lilac: #cdb6ea;        /* quiet second hue, for data */
-  --line: rgba(251, 238, 243, 0.14);
+  --plum: #fbf0f3;         /* page, blush cream */
+  --plum-2: #fffafc;       /* raised card */
+  --petal: #3b2440;        /* text, deep plum */
+  --mist: #85677f;         /* secondary text */
+  --rose: #c2477a;         /* Aruna rose, deepened for contrast on light */
+  --on-rose: #fffafc;
+  --line: rgba(59, 36, 64, 0.13);
   --display: "Fraunces", "Iowan Old Style", Georgia, serif;
   --body: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
-  color-scheme: dark;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --plum: #2a1b2e; --plum-2: #3a2641; --petal: #fbeef3; --mist: #cdb8cf; --rose: #f2a7c3; --on-rose: #2a1b2e;
+    --line: rgba(251, 238, 243, 0.14); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --plum: #2a1b2e; --plum-2: #3a2641; --petal: #fbeef3; --mist: #cdb8cf; --rose: #f2a7c3; --on-rose: #2a1b2e;
+  --line: rgba(251, 238, 243, 0.14); color-scheme: dark;
 }
 html { background: var(--plum); }
 [hidden] { display: none !important; }
 html[data-lang="id"] [data-l="en"], html:not([data-lang="id"]) [data-l="id"] { display: none !important; }
+html[data-variant="nfc"] [data-v="ble"], html:not([data-variant="nfc"]) [data-v="nfc"] { display: none !important; }
 body {
   background: var(--plum); color: var(--petal); font: 400 17px/1.65 var(--body);
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
@@ -58,18 +77,23 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 }
 .tag::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--rose); margin-right: 7px; vertical-align: 1px; }
 
-/* language switch */
-#lang {
+/* page controls: version, language, theme */
+#controls {
   position: fixed; z-index: 6; top: calc(16px + env(safe-area-inset-top, 0px)); right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: calc(100vw - 32px);
+}
+.seg {
   display: flex; padding: 4px; gap: 2px; border-radius: 999px; border: 1px solid var(--line);
   background: color-mix(in srgb, var(--plum-2) 85%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
 }
-#lang button {
-  font: 600 12px/1 var(--body); letter-spacing: .08em; color: var(--mist); background: none; border: 0; cursor: pointer;
-  padding: 8px 12px; border-radius: 999px;
+.seg button {
+  font: 600 12px/1 var(--body); letter-spacing: .06em; color: var(--mist); background: none; border: 0; cursor: pointer;
+  padding: 8px 12px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; min-height: 30px;
 }
-#lang button[aria-pressed="true"] { background: var(--rose); color: var(--plum); }
-#lang button:focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
+.seg button[aria-pressed="true"] { background: var(--rose); color: var(--on-rose); }
+.seg button:focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
+.seg svg { width: 15px; height: 15px; }
+#theme button { padding: 7px 9px; }
 
 /* chapter rail */
 #rail {
@@ -146,9 +170,19 @@ main { position: relative; z-index: 3; }
 <div id="labels" aria-hidden="true"></div>
 <div id="loading" role="status"><span data-l="en">Loading 3D model · 4 MB</span><span data-l="id">Memuat model 3D · 4 MB</span></div>
 
-<div id="lang" role="group" aria-label="Language / Bahasa">
-  <button type="button" id="lang-en" data-set="en" aria-pressed="false">EN</button>
-  <button type="button" id="lang-id" data-set="id" aria-pressed="false">ID</button>
+<div id="controls">
+  <div class="seg" id="variant" role="group" aria-label="Version / Versi">
+    <button type="button" data-set="ble" aria-pressed="false">Bluetooth</button>
+    <button type="button" data-set="nfc" aria-pressed="false">NFC</button>
+  </div>
+  <div class="seg" id="lang" role="group" aria-label="Language / Bahasa">
+    <button type="button" id="lang-en" data-set="en" aria-pressed="false">EN</button>
+    <button type="button" id="lang-id" data-set="id" aria-pressed="false">ID</button>
+  </div>
+  <div class="seg" id="theme" role="group" aria-label="Theme / Tema">
+    <button type="button" data-set="light" aria-pressed="false" aria-label="Light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+    <button type="button" data-set="dark" aria-pressed="false" aria-label="Dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+  </div>
 </div>
 
 <nav id="rail" aria-label="Chapters">
@@ -164,17 +198,17 @@ main { position: relative; z-index: 3; }
   <section class="chapter">
     <div id="intro" class="step" data-shot="hero">
       <div data-l="en">
-        <div class="eyebrow">Aruna v1.4 · concept model</div>
+        <div class="eyebrow">Aruna v1.4 <span data-v="ble">Bluetooth</span><span data-v="nfc">NFC</span> · concept model</div>
         <h1>HPV screening that fits in a <em>palm</em>.</h1>
         <p class="lede">A single-use self-test for the HPV types behind most cervical cancer. Swab, press the vial, and read a signed result in about 45 minutes, at home.</p>
-        <div class="spec"><b>96 × 52 mm</b><b>5 sealed reactions</b><b>LAMP at 65 °C</b><b>2× AA, factory-fitted</b><b>Bluetooth LE</b></div>
+        <div class="spec"><b>96 × 52 mm</b><b>5 sealed reactions</b><b>LAMP at 65 °C</b><b>2× AA, factory-fitted</b><b data-v="ble">Bluetooth LE</b><b data-v="nfc">NFC</b></div>
         <div class="cue">Scroll to take it apart</div>
       </div>
       <div data-l="id">
-        <div class="eyebrow">Aruna v1.4 · model konsep</div>
+        <div class="eyebrow">Aruna v1.4 <span data-v="ble">Bluetooth</span><span data-v="nfc">NFC</span> · model konsep</div>
         <h1>Skrining HPV dalam <em>genggaman</em>.</h1>
         <p class="lede">Tes mandiri sekali pakai untuk tipe HPV penyebab sebagian besar kanker serviks. Swab, tekan vial, dan baca hasil bertanda tangan digital dalam sekitar 45 menit, di rumah.</p>
-        <div class="spec"><b>96 × 52 mm</b><b>5 reaksi tersegel</b><b>LAMP 65 °C</b><b>2× AA, terpasang dari pabrik</b><b>Bluetooth LE</b></div>
+        <div class="spec"><b>96 × 52 mm</b><b>5 reaksi tersegel</b><b>LAMP 65 °C</b><b>2× AA, terpasang dari pabrik</b><b data-v="ble">Bluetooth LE</b><b data-v="nfc">NFC</b></div>
         <div class="cue">Gulir untuk membongkarnya</div>
       </div>
     </div>
@@ -220,7 +254,7 @@ main { position: relative; z-index: 3; }
             <li>Bottom shell with a closed battery bay</li>
             <li>Battery door carrying the series-link strip</li>
             <li>Two AA cells, under the electronics</li>
-            <li>Main PCB: Bluetooth SoC, secure element, power</li>
+            <li data-v="ble">Main PCB: Bluetooth SoC, secure element, power</li><li data-v="nfc">Main PCB: MCU, NFC tag and coil, secure element, power</li>
             <li>Heater stack: film, aluminium spreader, foam</li>
             <li>Cartridge with five reaction chambers</li>
             <li>Optical lid: photodiodes, amplifiers, vial switch</li>
@@ -234,7 +268,7 @@ main { position: relative; z-index: 3; }
             <li>Cangkang bawah dengan ruang baterai tertutup</li>
             <li>Pintu baterai yang membawa strip penghubung</li>
             <li>Dua baterai AA, di bawah elektronik</li>
-            <li>PCB utama: SoC Bluetooth, secure element, daya</li>
+            <li data-v="ble">PCB utama: SoC Bluetooth, secure element, daya</li><li data-v="nfc">PCB utama: MCU, tag dan koil NFC, secure element, daya</li>
             <li>Tumpukan pemanas: film, pelat aluminium, busa</li>
             <li>Cartridge dengan lima chamber reaksi</li>
             <li>Lid optik: fotodioda, penguat, saklar vial</li>
@@ -315,12 +349,12 @@ main { position: relative; z-index: 3; }
         <div data-l="en">
           <span class="why">Step 5 · the result</span>
           <h3>A result a doctor can verify</h3>
-          <p>A buck-boost regulator keeps 3.3 V as the cells sag under the heater. The Bluetooth SoC runs the test and lights the panel. A secure element signs the result, so the phone app can turn it into a certificate the doctor checks online.</p>
+          <p>A buck-boost regulator keeps 3.3 V as the cells sag under the heater.</p><p data-v="ble">The Bluetooth SoC runs the test and lights the panel. A secure element signs the result, and the phone app collects it over Bluetooth and turns it into a certificate the doctor checks online.</p><p data-v="nfc">A low-power MCU runs the test and lights the panel. A secure element signs the result and the MCU writes it into an NFC tag. The phone reads it with a tap on the panel, even after the cells are out, and turns it into a certificate the doctor checks online.</p>
         </div>
         <div data-l="id">
           <span class="why">Langkah 5 · hasil</span>
           <h3>Hasil yang bisa diverifikasi dokter</h3>
-          <p>Regulator buck-boost menjaga 3,3 V walau tegangan baterai turun saat pemanas bekerja. SoC Bluetooth menjalankan tes dan menyalakan panel. Secure element menandatangani hasilnya, sehingga app di HP bisa mengubahnya menjadi sertifikat yang dicek dokter secara online.</p>
+          <p>Regulator buck-boost menjaga 3,3 V walau tegangan baterai turun saat pemanas bekerja.</p><p data-v="ble">SoC Bluetooth menjalankan tes dan menyalakan panel. Secure element menandatangani hasilnya, lalu app di HP mengambilnya lewat Bluetooth dan mengubahnya menjadi sertifikat yang dicek dokter secara online.</p><p data-v="nfc">MCU hemat daya menjalankan tes dan menyalakan panel. Secure element menandatangani hasilnya dan MCU menuliskannya ke tag NFC. HP membacanya cukup dengan ditempelkan ke panel, bahkan setelah baterai dikeluarkan, lalu mengubahnya menjadi sertifikat yang dicek dokter secara online.</p>
         </div>
       </div>
     </div>
@@ -431,12 +465,12 @@ main { position: relative; z-index: 3; }
         <div data-l="en">
           <span class="why">Electronics</span>
           <h3>Signed at the source</h3>
-          <p>A per-device key lives inside the secure element and never leaves it. A QR kit card pairs the phone with that one device. The four-layer board gives the chip antenna a solid ground plane at the board edge, away from the cells and the spreader.</p>
+          <p>A per-device key lives inside the secure element and never leaves it.</p><p data-v="ble">A QR kit card pairs the phone with that one device. The four-layer board gives the chip antenna a solid ground plane at the board edge, away from the cells and the spreader.</p><p data-v="nfc">The record is encrypted with the secret on the QR kit card, so a device found in the bin gives nothing away. The NFC coil is printed on the board under the result panel, with no ground plane beneath it, so the phone couples through the cover. Every phone can scan the QR, but only phones with NFC can read the tag.</p>
         </div>
         <div data-l="id">
           <span class="why">Elektronik</span>
           <h3>Ditandatangani sejak sumbernya</h3>
-          <p>Kunci unik setiap alat tersimpan di dalam secure element dan tidak pernah keluar. Kartu kit ber-QR memasangkan HP dengan satu alat itu saja. Board empat lapis memberi antena chip bidang ground utuh di tepi board, jauh dari baterai dan pelat pemanas.</p>
+          <p>Kunci unik setiap alat tersimpan di dalam secure element dan tidak pernah keluar.</p><p data-v="ble">Kartu kit ber-QR memasangkan HP dengan satu alat itu saja. Board empat lapis memberi antena chip bidang ground utuh di tepi board, jauh dari baterai dan pelat pemanas.</p><p data-v="nfc">Data hasil dienkripsi dengan kode rahasia di kartu kit ber-QR, sehingga alat yang ditemukan di tempat sampah tidak membocorkan apa pun. Koil NFC dicetak di board tepat di bawah panel hasil, tanpa bidang ground di bawahnya, agar HP bisa terhubung menembus tutup. Semua HP bisa memindai QR, tetapi hanya HP ber-NFC yang bisa membaca tag.</p>
         </div>
       </div>
     </div>
@@ -465,7 +499,7 @@ main { position: relative; z-index: 3; }
         <div data-l="en">
           <h3>From concept model to clinic-grade product</h3>
           <div class="numbers">
-            <div><strong>≈ Rp320k</strong><span>estimated cost per device at 1,000 units (≈ $17)</span></div>
+            <div><strong data-v="ble">≈ Rp320k</strong><strong data-v="nfc">≈ Rp310k</strong><span>estimated cost per device at 1,000 units (≈ $17)</span></div>
             <div><strong>30–33 mo</strong><span>planned path to mass production</span></div>
             <div><strong>25 µL</strong><span>per reaction, five reactions per test</span></div>
             <div><strong>0 mA</strong><span>drawn in storage, until the vial is pressed</span></div>
@@ -475,7 +509,7 @@ main { position: relative; z-index: 3; }
         <div data-l="id">
           <h3>Dari model konsep menuju produk setara klinik</h3>
           <div class="numbers">
-            <div><strong>≈ Rp320 rb</strong><span>perkiraan biaya per alat di produksi 1.000 unit (≈ $17)</span></div>
+            <div><strong data-v="ble">≈ Rp320 rb</strong><strong data-v="nfc">≈ Rp310 rb</strong><span>perkiraan biaya per alat di produksi 1.000 unit (≈ $17)</span></div>
             <div><strong>30–33 bln</strong><span>rencana menuju produksi massal</span></div>
             <div><strong>25 µL</strong><span>per reaksi, lima reaksi per tes</span></div>
             <div><strong>0 mA</strong><span>arus saat disimpan, sampai vial ditekan</span></div>
@@ -486,8 +520,8 @@ main { position: relative; z-index: 3; }
     </div>
   </section>
   <p class="foot">
-    <span data-l="en">Aruna v1.4 concept model. Figures are engineering estimates; the device has not been clinically validated.</span>
-    <span data-l="id">Model konsep Aruna v1.4. Angka adalah perkiraan teknis; alat ini belum divalidasi secara klinis.</span>
+    <span data-l="en">Aruna v1.4 concept model, Bluetooth and NFC versions. Figures are engineering estimates; the device has not been clinically validated.</span>
+    <span data-l="id">Model konsep Aruna v1.4, versi Bluetooth dan NFC. Angka adalah perkiraan teknis; alat ini belum divalidasi secara klinis.</span>
   </p>
 </main>
 
@@ -546,17 +580,42 @@ const SHOTS = {
   "fluidics":    { pos: V(-0.3, 0.95, 0.42), tgt: V(-0.3, 0.2, 0), ex: 0.28, ghost: ["top", "bottom", "door", "lid", "vial"], hi: ["conduit_liquid", "chamber_liquid", "vent_plug"] },
   "heater":      { pos: V(0.25, 0.42, 0.75), tgt: V(-0.3, 0.16, 0), ex: 0.28, ghost: ["top", "bottom", "door", "vial", "lid"], hi: ["polyimide_heater", "al_spreader", "ntc", "insulation_pad"] },
   "optics":      { pos: V(-0.75, 0.48, 0.55), tgt: V(-0.3, 0.24, 0), ex: 0.32, ghost: ["top", "bottom", "door", "vial", "heater"], hi: ["excite_led", "photodiode", "shroud", "chamber_liquid"] },
-  "electronics": { pos: V(0.45, 0.62, 0.55), tgt: V(0.05, 0.1, 0.06), ex: 0.32, ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater"], hi: ["ble_", "secure_element", "regulator", "power_latch", "latch_"] },
+  "electronics": { pos: V(0.45, 0.62, 0.55), tgt: V(0.05, 0.1, 0.06), ex: 0.32, ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater"], hi: ["ble_", "secure_element", "regulator", "power_latch", "latch_"], hiNfc: ["mcu", "nfc_tag_ic", "trb_nfc_coil", "secure_element", "regulator", "power_latch", "latch_"] },
   "d-form":      { pos: V(0.3, 0.05, 1.15), tgt: V(-0.1, 0.02, 0), ex: 0, ghost: ["top", "bottom", "door"], hi: ["aa_body", "aa_band", "main_pcb"] },
   "d-chamber":   { pos: V(-0.18, 0.62, 0.3), tgt: V(-0.3, 0.12, 0), ex: 0.28, ghost: ["top", "bottom", "door", "lid", "vial", "pcb"], hi: ["chamber_liquid"] },
   "d-vents":     { pos: V(-0.42, 0.85, 0.35), tgt: V(-0.3, 0.14, 0), ex: 0.28, ghost: ["top", "bottom", "door", "lid", "vial", "pcb"], hi: ["vent_plug", "conduit_liquid"] },
   "d-vial":      { pos: V(-0.62, 0.5, 0.62), tgt: V(-0.3, 0.3, 0), ex: 0.12, ghost: ["top", "bottom", "door"], hi: ["vial_oring", "well_stop_ledge", "vial_park_bead", "port_detent_ring"] },
   "d-power":     { pos: V(-1.05, 0.2, 0.75), tgt: V(-0.3, -0.04, 0), ex: 0.22, ghost: ["top", "bottom", "lid", "cartridge", "heater", "vial"], hi: ["battery_door", "aa_body", "strip_series_link", "vial_switch"] },
   "d-materials": { pos: V(0.55, 0.55, 0.85), tgt: V(-0.3, 0.12, 0), ex: 0.42, ghost: ["top", "bottom", "door", "vial", "lid"], hi: ["al_spreader", "polyimide_heater", "spacer_", "standoff_", "cartridge_disk"] },
-  "d-board":     { pos: V(0.3, 0.55, 0.62), tgt: V(0.08, 0.06, 0.12), ex: 0.32, ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater"], hi: ["secure_element", "ble_chip_antenna", "ble_keepout", "ble_soc"] },
+  "d-board":     { pos: V(0.3, 0.55, 0.62), tgt: V(0.08, 0.06, 0.12), ex: 0.32, ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater"], hi: ["secure_element", "ble_chip_antenna", "ble_keepout", "ble_soc"], 
+                   // NFC: the coil is on the bottom layer, so the board goes see-through and only the NFC parts stay solid
+                   nfc: { pos: V(0.32, 0.78, 0.42), tgt: V(0.08, 0.03, 0.03), ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater", "batteries", "pcb"], hi: ["trb_nfc_coil", "nfc_tag_ic", "secure_element", "via_nfc", "tr_nfc_bridge"] } },
   "rebuild":     { pos: V(1.9, 1.15, 2.3), tgt: V(-0.1, 0.6, 0), ex: 0.55, ghost: [], hi: [] },
   "finale":      { pos: V(-0.85, 0.6, 1.2), tgt: V(-0.08, 0.16, 0), ex: 0, ghost: [], hi: [] },
 };
+
+// --- version and theme switches (the page copy follows CSS; the scene follows these)
+const root$ = document.documentElement;
+const darkMQ = matchMedia("(prefers-color-scheme: dark)");
+const isDark = () => root$.dataset.theme ? root$.dataset.theme === "dark" : darkMQ.matches;
+const sceneHooks = { variant: () => {}, theme: () => {} };
+function setVariant(v) {
+  root$.dataset.variant = v;
+  for (const b of document.querySelectorAll("#variant button")) b.setAttribute("aria-pressed", String(b.dataset.set === v));
+  try { localStorage.setItem("aruna-variant", v); } catch (e) {}
+  sceneHooks.variant(v);
+}
+function setTheme(t) {
+  if (t) { root$.dataset.theme = t; try { localStorage.setItem("aruna-theme", t); } catch (e) {} }
+  const d = isDark();
+  for (const b of document.querySelectorAll("#theme button")) b.setAttribute("aria-pressed", String((b.dataset.set === "dark") === d));
+  sceneHooks.theme(d);
+}
+for (const b of document.querySelectorAll("#variant button")) b.addEventListener("click", () => setVariant(b.dataset.set));
+for (const b of document.querySelectorAll("#theme button")) b.addEventListener("click", () => setTheme(b.dataset.set));
+darkMQ.addEventListener("change", () => setTheme());
+setVariant(root$.dataset.variant === "nfc" ? "nfc" : "ble");
+setTheme();
 
 // --- renderer
 let renderer;
@@ -570,8 +629,6 @@ if (!renderer) {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.66;          // softer than default: the pink shell stays rosy, not white
-  renderer.setClearColor(0x2a1b2e, 1);
   stage.appendChild(renderer.domElement);
   start();
 }
@@ -582,22 +639,34 @@ function start() {
   scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
   const key = new THREE.DirectionalLight(0xfff1f4, 0.6); key.position.set(2, 4, 3); scene.add(key);
   const rim = new THREE.DirectionalLight(0xcdb6ea, 0.8); rim.position.set(-3, 1.5, -2); scene.add(rim);
-  scene.add(new THREE.HemisphereLight(0xf6dce6, 0x2a1b2e, 0.25));
+  const hemi = new THREE.HemisphereLight(0xf6dce6, 0x2a1b2e, 0.25); scene.add(hemi);
 
   const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 50);
   const root = new THREE.Group(); root.scale.setScalar(S); scene.add(root);
 
   // soft floor glow
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(1.6, 64),
-    new THREE.MeshBasicMaterial({ color: 0x4a2c4f, transparent: true, opacity: 0.6 }));
+  const floorMat = new THREE.MeshBasicMaterial({ color: 0x4a2c4f, transparent: true, opacity: 0.6 });
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(1.6, 64), floorMat);
   floor.rotation.x = -Math.PI / 2; floor.position.y = -0.172; scene.add(floor);
 
-  const parts = [];
-  const groupAnchors = {};
-  const HI = new THREE.Color(0xf2a7c3);
+  // dark: plum stage, device kept dim; light: blush stage, a touch more exposure so the shell is not muddy
+  sceneHooks.theme = (dark) => {
+    renderer.setClearColor(dark ? 0x2a1b2e : 0xfbf0f3, 1);
+    renderer.toneMappingExposure = dark ? 0.66 : 0.74;
+    floorMat.color.set(dark ? 0x4a2c4f : 0xf3dbe4); floorMat.opacity = dark ? 0.6 : 0.7;
+    hemi.groundColor.set(dark ? 0x2a1b2e : 0xe9cdd8);
+    rim.intensity = dark ? 0.8 : 0.5;
+  };
+  sceneHooks.theme(isDark());
 
-  const onModel = (gltf) => {
-    const boxes = {};
+  let parts = [];
+  let groupAnchors = {};
+  const HI = new THREE.Color(0xf2a7c3);
+  const models = {};                     // per version: { scene, parts, anchors }, loaded on first use
+  let variant = root$.dataset.variant;
+
+  const prepare = (gltf) => {
+    const boxes = {}, list = [], anchors = {};
     for (const obj of [...gltf.scene.children]) {
       const group = obj.userData.group || "bottom";
       obj.userData.group = group;
@@ -608,29 +677,44 @@ function start() {
         mat.transparent = true;
         mat.envMapIntensity = 0.4;                // less studio glare on the glossy shells
         m.material = mat;
-        parts.push({ mesh: obj, mat, baseOpacity: mat.opacity, em: mat.emissive ? mat.emissive.clone() : new THREE.Color(0, 0, 0),
-                     name: obj.name, ghost: 0, glow: 0 });
+        list.push({ mesh: obj, mat, baseOpacity: mat.opacity, em: mat.emissive ? mat.emissive.clone() : new THREE.Color(0, 0, 0),
+                    name: obj.name, ghost: 0, glow: 0 });
       });
       const box = new THREE.Box3().setFromObject(obj);
       boxes[group] = boxes[group] ? boxes[group].union(box) : box;
     }
-    for (const g in boxes) groupAnchors[g] = boxes[g].getCenter(new THREE.Vector3());
-    root.add(gltf.scene);
+    for (const g in boxes) anchors[g] = boxes[g].getCenter(new THREE.Vector3());
+    return { scene: gltf.scene, parts: list, anchors };
+  };
+  const show = (v) => {
+    const m = models[v];
+    if (!m || v !== variant) return;
+    root.clear(); root.add(m.scene);
+    parts = m.parts; groupAnchors = m.anchors;
     loading.hidden = true;
     ready = true;
   };
   const onFail = () => {
+    if (ready) { loading.hidden = true; return; }    // keep the model already on screen
     document.getElementById("fallback").hidden = false;
     loading.hidden = true;
   };
-  // the model ships as base64 text (the artifact host serves .txt, not .glb), decoded here
-  fetch("aruna-glb.txt").then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); }).then((b64) => {
-    const bin = atob(b64.trim()), bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    new GLTFLoader().parse(bytes.buffer, "", onModel, onFail);
-  }).catch(onFail);
+  // the models ship as base64 text (the artifact host serves .txt, not .glb), decoded here
+  const load = (v) => {
+    if (models[v]) return show(v);
+    loading.hidden = false;
+    fetch(v === "nfc" ? "aruna-glb-nfc.txt" : "aruna-glb.txt").then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); }).then((b64) => {
+      const bin = atob(b64.trim()), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      new GLTFLoader().parse(bytes.buffer, "", (gltf) => { models[v] = prepare(gltf); show(v); }, onFail);
+    }).catch(onFail);
+  };
+  sceneHooks.variant = (v) => { variant = v; load(v); };
+  const hiOf = (s) => (variant === "nfc" && s.hiNfc) || s.hi;
+  const shotOf = (n) => (variant === "nfc" && SHOTS[n].nfc) ? { ...SHOTS[n], ...SHOTS[n].nfc } : SHOTS[n];
 
   let ready = false;
+  load(variant);
   const steps = [...document.querySelectorAll("[data-shot]")];
   const railLinks = [...document.querySelectorAll("#rail a")];
   const chapters = [...document.querySelectorAll(".chapter")];
@@ -671,7 +755,7 @@ function start() {
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
     const [a, b, t] = currentBlend();
-    const A = SHOTS[a], B = SHOTS[b];
+    const A = shotOf(a), B = shotOf(b);
     camPos.lerpVectors(A.pos, B.pos, t); camTgt.lerpVectors(A.tgt, B.tgt, t);
     // wide shots are pulled back further than close-ups; phones pull back more
     const far = lerp(isWide(a, A) ? 1.9 : 1.3, isWide(b, B) ? 1.9 : 1.3, t) * (innerWidth < 720 ? 1.35 : 1);
@@ -694,7 +778,7 @@ function start() {
         const back = g === "door" ? DOOR_OUT * curEx / 1000 : 0;
         o.position.set(o.userData.base.x + back, o.userData.base.y + lift, o.userData.base.z);
         const ghostT = lerp(gA.has(g) ? 1 : 0, gB.has(g) ? 1 : 0, t);
-        const hiT = lerp(A.hi.some((h) => p.name.startsWith(h)) ? 1 : 0, B.hi.some((h) => p.name.startsWith(h)) ? 1 : 0, t);
+        const hiT = lerp(hiOf(A).some((h) => p.name.startsWith(h)) ? 1 : 0, hiOf(B).some((h) => p.name.startsWith(h)) ? 1 : 0, t);
         p.ghost = lerp(p.ghost, ghostT, k); p.glow = lerp(p.glow, hiT, k);
         const op = p.baseOpacity * (1 - 0.88 * p.ghost * (1 - p.glow));
         p.mat.opacity = op;
