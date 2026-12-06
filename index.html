@@ -161,7 +161,20 @@ main { position: relative; z-index: 3; }
   .card { padding: 20px; }
   .chapter-head { min-height: 55vh; }
 }
-@media (prefers-reduced-motion: reduce) { .tag, #rail a span span { transition: none; } }
+/* callouts: name + components of each highlighted part, with a leader to the part */
+#leaders { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+#leaders line { stroke: var(--rose); stroke-width: 1.2; }
+#leaders circle { fill: var(--rose); stroke: var(--plum); stroke-width: 2; }
+.callout {
+  position: absolute; left: 0; top: 0; width: max-content; max-width: 230px; opacity: 0; transition: opacity .25s;
+  background: color-mix(in srgb, var(--plum-2) 90%, transparent); border: 1px solid var(--line); border-left: 3px solid var(--rose);
+  border-radius: 12px; padding: 8px 11px 9px; display: grid; gap: 2px;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.callout b { font: 600 13px/1.25 var(--body); color: var(--petal); }
+.callout span { font: 400 12px/1.35 var(--body); color: var(--mist); }
+@media (max-width: 720px) { .callout { max-width: 170px; padding: 6px 9px; } .callout span { display: none; } }
+@media (prefers-reduced-motion: reduce) { .tag, .callout, #rail a span span { transition: none; } }
 </style>
 
 <div id="stage" aria-hidden="true"></div>
@@ -537,6 +550,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const STILL = new URLSearchParams(location.search).has("still");   // ?still: jump straight to each shot (for checking frames)
 const stage = document.getElementById("stage");
 const loading = document.getElementById("loading");
 
@@ -547,15 +561,73 @@ const LABEL_TEXT = {
   id: { bottom: "Cangkang bawah + ruang baterai", door: "Pintu baterai", batteries: "2 baterai AA", pcb: "PCB utama",
         heater: "Tumpukan pemanas", cartridge: "Cartridge, 5 × 25 µL", lid: "Lid optik", top: "Tutup atas + panel hasil", vial: "Vial sampel" },
 };
+// --- callouts: what each highlighted part is called and what it is made of (prefixes match mesh names)
+const PARTS = {
+  vial:   { m: ["vial_body", "vial_cap", "cap_rib", "swab_", "vial_liquid", "vial_foil_base"],
+            en: ["Sample vial", "tube, cap, swab, buffer liquid, foil base"], id: ["Vial sampel", "tabung, tutup, swab, cairan buffer, dasar foil"] },
+  oring:  { m: ["vial_oring"], en: ["O-ring", "seals the vial in the well, so pressing builds pressure"], id: ["O-ring", "menyegel vial di sumur, sehingga tekanan terbentuk saat ditekan"] },
+  spike:  { m: ["pierce_spike"], en: ["Pierce spike", "opens the vial's foil base"], id: ["Jarum penusuk", "membuka dasar foil vial"] },
+  ledge:  { m: ["well_stop_ledge"], en: ["Stop ledge", "ends the stroke with a click"], id: ["Tepian penahan", "mengakhiri tekanan dengan bunyi klik"] },
+  well:   { m: ["inlet_well"], en: ["Inlet well", "takes the sample; 5 ports in its floor"], id: ["Sumur masuk", "menampung sampel; 5 lubang di dasarnya"] },
+  bead:   { m: ["vial_park_bead"], en: ["Park bead", "holds the vial up until it is pressed"], id: ["Manik parkir", "menahan vial di atas sampai ditekan"] },
+  detent: { m: ["port_detent_ring", "vial_port_ring"], en: ["Vial port + detent ring", "on the top cover, guides the vial"], id: ["Port vial + cincin detent", "di tutup atas, menuntun vial"] },
+  conduit:{ m: ["conduit_liquid"], en: ["Serpentine conduits ×5", "about 38 mm each, one per chamber"], id: ["Saluran berkelok ×5", "sekitar 38 mm, satu per chamber"] },
+  chamber:{ m: ["chamber_liquid"], en: ["Reaction chambers ×5", "25 µL each: dried LAMP reagents + pH dye"], id: ["Chamber reaksi ×5", "25 µL: reagen LAMP kering + pewarna pH"] },
+  vent:   { m: ["vent_plug"], en: ["Porous vents ×5", "let air out, swell shut when wet"], id: ["Ventilasi berpori ×5", "membuang udara, menutup saat basah"] },
+  cart:   { m: ["cartridge_disk"], en: ["Cartridge body", "clear polycarbonate, optical windows"], id: ["Badan cartridge", "polikarbonat bening, jendela optik"] },
+  film:   { m: ["polyimide_heater", "heater_tail"], en: ["Polyimide heater film", "heats the chambers to 65 °C"], id: ["Film pemanas polyimide", "memanaskan chamber hingga 65 °C"] },
+  spread: { m: ["al_spreader"], en: ["Aluminium spreader", "evens the heat across all 5 chambers"], id: ["Pelat aluminium", "meratakan panas ke 5 chamber"] },
+  ntc:    { m: ["ntc"], en: ["NTC sensor", "measures temperature for control"], id: ["Sensor NTC", "mengukur suhu untuk kendali"] },
+  foam:   { m: ["insulation_pad"], en: ["Insulation pad", "foam, keeps heat off the electronics"], id: ["Bantalan insulasi", "busa, menahan panas dari elektronik"] },
+  spacer: { m: ["spacer", "standoff"], en: ["Nylon spacers ×4", "about 0.25 W/m·K, little heat leaks"], id: ["Penyangga nilon ×4", "sekitar 0,25 W/m·K, sedikit panas bocor"] },
+  led:    { m: ["excite_led"], en: ["Excitation LEDs ×5", "green, on the main board under each chamber"], id: ["LED eksitasi ×5", "hijau, di board utama di bawah tiap chamber"] },
+  pd:     { m: ["photodiode"], en: ["Photodiodes ×5", "on the optical lid, read the colour"], id: ["Fotodioda ×5", "di lid optik, membaca warna"] },
+  shroud: { m: ["shroud"], en: ["Light shrouds ×5", "block stray light"], id: ["Tudung cahaya ×5", "menghalangi cahaya liar"] },
+  tia:    { m: ["tia_"], en: ["Amplifier (TIA)", "MCP6001 + feedback resistors"], id: ["Penguat (TIA)", "MCP6001 + resistor umpan balik"] },
+  soc:    { m: ["ble_soc", "ble_crystal"], en: ["Bluetooth SoC", "nRF52832 + 32 MHz crystal; runs the test"], id: ["SoC Bluetooth", "nRF52832 + kristal 32 MHz; menjalankan tes"] },
+  mcu:    { m: ["mcu"], en: ["Microcontroller", "STM32L051; runs the test"], id: ["Mikrokontroler", "STM32L051; menjalankan tes"] },
+  se:     { m: ["secure_element"], en: ["Secure element", "ATECC608B; holds the key, signs the result"], id: ["Secure element", "ATECC608B; menyimpan kunci, menandatangani hasil"] },
+  reg:    { m: ["regulator"], en: ["Buck-boost regulator", "TPS63031; steady 3.3 V"], id: ["Regulator buck-boost", "TPS63031; 3,3 V stabil"] },
+  latch:  { m: ["power_latch", "latch_"], en: ["Power latch", "Q1, Q2, C1, D1–D3, R3: on at the press, off when done"], id: ["Power latch", "Q1, Q2, C1, D1–D3, R3: nyala saat ditekan, mati saat selesai"] },
+  ant:    { m: ["ble_chip_antenna", "ble_match", "ble_keepout"], en: ["Chip antenna", "2.4 GHz + matching network, copper keep-out"], id: ["Antena chip", "2,4 GHz + jaringan pencocok, area bebas tembaga"] },
+  tag:    { m: ["nfc_tag_ic"], en: ["NFC tag", "ST25DV04K; holds the signed result"], id: ["Tag NFC", "ST25DV04K; menyimpan hasil bertanda tangan"] },
+  coil:   { m: ["trb_nfc_coil"], en: ["NFC coil", "printed on the bottom layer, under the panel"], id: ["Koil NFC", "tercetak di lapisan bawah, di bawah panel"] },
+  panel:  { m: ["result_panel", "label_", "panel_title"], en: ["Result panel", "Ready, Done, HPV 16/18, Other, Negative"], id: ["Panel hasil", "Ready, Done, HPV 16/18, Other, Negative"] },
+  pipes:  { m: ["lightpipe_"], en: ["Light pipes ×5", "carry each status LED up to the panel"], id: ["Light pipe ×5", "menyalurkan cahaya LED status ke panel"] },
+  cells:  { m: ["aa_body", "aa_band"], en: ["2× AA cells", "factory-fitted, 3 V in series"], id: ["2 baterai AA", "terpasang dari pabrik, 3 V seri"] },
+  pcb:    { m: ["main_pcb"], en: ["Main PCB", "4 layers, above the cells"], id: ["PCB utama", "4 lapis, di atas baterai"] },
+  door:   { m: ["battery_door", "door_"], en: ["Battery door", "slides off for recycling"], id: ["Pintu baterai", "digeser lepas untuk daur ulang"] },
+  link:   { m: ["strip_series_link"], en: ["Series-link strip", "on the door, joins the two cells"], id: ["Strip penghubung seri", "di pintu, menghubungkan dua baterai"] },
+  sw:     { m: ["vial_switch"], en: ["Vial switch", "pressed by the vial, starts the power latch"], id: ["Saklar vial", "tertekan oleh vial, memicu power latch"] },
+};
+const callEls = {};
+function calloutEl(key) {
+  if (callEls[key]) return callEls[key];
+  const el = document.createElement("div"); el.className = "callout";
+  el.append(document.createElement("b"), document.createElement("span"));
+  labelsEl.appendChild(el);
+  const ns = "http://www.w3.org/2000/svg";
+  const line = document.createElementNS(ns, "line"), dot = document.createElementNS(ns, "circle");
+  dot.setAttribute("r", "4"); leaders.append(line, dot);
+  callEls[key] = { el, line, dot };
+  fillCallout(key);
+  return callEls[key];
+}
+function fillCallout(key) {
+  const [name, sub] = PARTS[key][document.documentElement.dataset.lang === "id" ? "id" : "en"];
+  callEls[key].el.children[0].textContent = name; callEls[key].el.children[1].textContent = sub;
+}
 const tags = {};
 function setLang(l) {
   document.documentElement.dataset.lang = l;
   document.documentElement.lang = l;
   for (const b of document.querySelectorAll("#lang button")) b.setAttribute("aria-pressed", String(b.dataset.set === l));
   for (const g in tags) tags[g].textContent = LABEL_TEXT[l][g];
+  for (const k in callEls) fillCallout(k);
   try { localStorage.setItem("aruna-lang", l); } catch (e) {}
 }
 const labelsEl = document.getElementById("labels");
+const leaders = document.createElementNS("http://www.w3.org/2000/svg", "svg"); leaders.id = "leaders"; labelsEl.appendChild(leaders);
 for (const g of Object.keys(LABEL_TEXT.en)) {
   const t = document.createElement("div"); t.className = "tag"; labelsEl.appendChild(t); tags[g] = t;
 }
@@ -571,25 +643,29 @@ const S = 10;           // scene units per metre (model is in metres)
 
 // --- shots: camera position, target, explode 0..1, ghosted groups, highlighted mesh-name prefixes
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
+// fg: the group the camera follows as it lifts in the explode; call: parts named on screen (and highlighted);
+// fade: how far the ghosted groups fade (1 = gone)
 const SHOTS = {
   "hero":        { pos: V(0.95, 0.62, 1.15), tgt: V(-0.1, 0.16, 0), ex: 0, ghost: [], hi: [] },
-  "hero-turn":   { pos: V(-0.55, 0.75, 1.25), tgt: V(-0.12, 0.16, 0), ex: 0, ghost: [], hi: ["result_panel", "lens_", "lightpipe"] },
+  "hero-turn":   { pos: V(-0.55, 0.75, 1.25), tgt: V(-0.12, 0.16, 0), ex: 0, ghost: [], hi: [], call: ["panel", "pipes"] },
   "explode-half":{ pos: V(1.6, 1.0, 2.0), tgt: V(-0.1, 0.55, 0), ex: 0.5, ghost: [], hi: [] },
   "explode-full":{ pos: V(2.9, 1.65, 3.55), tgt: V(-0.12, 1.0, 0), ex: 1, ghost: [], hi: [], labels: true },
-  "vial":        { pos: V(-0.05, 0.62, 0.62), tgt: V(-0.3, 0.26, 0), ex: 0.18, ghost: ["top", "bottom", "door"], hi: ["vial_oring", "pierce_spike", "well_stop_ledge", "vial_body", "inlet_well"] },
-  "fluidics":    { pos: V(-0.3, 0.95, 0.42), tgt: V(-0.3, 0.2, 0), ex: 0.28, ghost: ["top", "bottom", "door", "lid", "vial"], hi: ["conduit_liquid", "chamber_liquid", "vent_plug"] },
-  "heater":      { pos: V(0.25, 0.42, 0.75), tgt: V(-0.3, 0.16, 0), ex: 0.28, ghost: ["top", "bottom", "door", "vial", "lid"], hi: ["polyimide_heater", "al_spreader", "ntc", "insulation_pad"] },
-  "optics":      { pos: V(-0.75, 0.48, 0.55), tgt: V(-0.3, 0.24, 0), ex: 0.32, ghost: ["top", "bottom", "door", "vial", "heater"], hi: ["excite_led", "photodiode", "shroud", "chamber_liquid"] },
-  "electronics": { pos: V(0.45, 0.62, 0.55), tgt: V(0.05, 0.1, 0.06), ex: 0.32, ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater"], hi: ["ble_", "secure_element", "regulator", "power_latch", "latch_"], hiNfc: ["mcu", "nfc_tag_ic", "trb_nfc_coil", "secure_element", "regulator", "power_latch", "latch_"] },
-  "d-form":      { pos: V(0.3, 0.05, 1.15), tgt: V(-0.1, 0.02, 0), ex: 0, ghost: ["top", "bottom", "door"], hi: ["aa_body", "aa_band", "main_pcb"] },
-  "d-chamber":   { pos: V(-0.18, 0.62, 0.3), tgt: V(-0.3, 0.12, 0), ex: 0.28, ghost: ["top", "bottom", "door", "lid", "vial", "pcb"], hi: ["chamber_liquid"] },
-  "d-vents":     { pos: V(-0.42, 0.85, 0.35), tgt: V(-0.3, 0.14, 0), ex: 0.28, ghost: ["top", "bottom", "door", "lid", "vial", "pcb"], hi: ["vent_plug", "conduit_liquid"] },
-  "d-vial":      { pos: V(-0.62, 0.5, 0.62), tgt: V(-0.3, 0.3, 0), ex: 0.12, ghost: ["top", "bottom", "door"], hi: ["vial_oring", "well_stop_ledge", "vial_park_bead", "port_detent_ring"] },
-  "d-power":     { pos: V(-1.05, 0.2, 0.75), tgt: V(-0.3, -0.04, 0), ex: 0.22, ghost: ["top", "bottom", "lid", "cartridge", "heater", "vial"], hi: ["battery_door", "aa_body", "strip_series_link", "vial_switch"] },
-  "d-materials": { pos: V(0.55, 0.55, 0.85), tgt: V(-0.3, 0.12, 0), ex: 0.42, ghost: ["top", "bottom", "door", "vial", "lid"], hi: ["al_spreader", "polyimide_heater", "spacer_", "standoff_", "cartridge_disk"] },
-  "d-board":     { pos: V(0.3, 0.55, 0.62), tgt: V(0.08, 0.06, 0.12), ex: 0.32, ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater"], hi: ["secure_element", "ble_chip_antenna", "ble_keepout", "ble_soc"], 
+  "vial":        { pos: V(0.22, 0.52, 0.8), tgt: V(-0.3, 0.3, 0), ex: 0, fade: 0.94,
+                   ghost: ["top", "bottom", "door", "lid", "heater", "pcb", "batteries"], hi: [], call: ["vial", "oring", "spike", "ledge", "well"] },
+  "fluidics":    { pos: V(-0.12, 0.92, 0.42), tgt: V(-0.3, 0.12, 0), ex: 0, fade: 0.96,
+                   ghost: ["top", "bottom", "door", "lid", "vial", "heater", "pcb", "batteries"], hi: [], call: ["well", "conduit", "chamber", "vent"] },
+  "heater":      { pos: V(0.25, 0.42, 0.75), tgt: V(-0.3, 0.08, 0), ex: 0.28, fg: "heater", ghost: ["top", "bottom", "door", "vial", "lid", "cartridge"], hi: [], call: ["film", "spread", "ntc", "foam"] },
+  "optics":      { pos: V(-0.75, 0.42, 0.55), tgt: V(-0.3, 0.12, 0), ex: 0.32, fg: "cartridge", ghost: ["top", "bottom", "door", "vial", "heater"], hi: [], call: ["pd", "shroud", "chamber", "led"] },
+  "electronics": { pos: V(0.45, 0.62, 0.55), tgt: V(0.05, 0.05, 0.06), ex: 0.32, fg: "pcb", ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater"], hi: [], call: ["soc", "mcu", "se", "reg", "latch", "ant", "coil"] },
+  "d-form":      { pos: V(0.3, 0.05, 1.15), tgt: V(-0.1, 0.02, 0), ex: 0, ghost: ["top", "bottom", "door"], hi: [], call: ["cells", "pcb"] },
+  "d-chamber":   { pos: V(-0.18, 0.62, 0.3), tgt: V(-0.3, 0.12, 0), ex: 0, fade: 0.96, ghost: ["top", "bottom", "door", "lid", "vial", "pcb", "heater", "batteries"], hi: [], call: ["chamber", "vent"] },
+  "d-vents":     { pos: V(-0.42, 0.85, 0.35), tgt: V(-0.3, 0.12, 0), ex: 0, fade: 0.96, ghost: ["top", "bottom", "door", "lid", "vial", "pcb", "heater", "batteries"], hi: [], call: ["vent", "conduit"] },
+  "d-vial":      { pos: V(-0.72, 0.52, 0.62), tgt: V(-0.3, 0.3, 0), ex: 0, fade: 0.94, ghost: ["bottom", "door", "lid", "heater", "pcb", "batteries"], hi: [], call: ["oring", "ledge", "bead", "detent"] },
+  "d-power":     { pos: V(-1.05, 0.2, 0.75), tgt: V(-0.3, -0.04, 0), ex: 0.22, ghost: ["top", "bottom", "cartridge", "heater", "vial"], hi: [], call: ["door", "cells", "link", "sw"] },
+  "d-materials": { pos: V(0.55, 0.55, 0.85), tgt: V(-0.3, 0.12, 0), ex: 0.42, fg: "heater", ghost: ["top", "bottom", "door", "vial", "lid"], hi: [], call: ["cart", "film", "spread", "spacer"] },
+  "d-board":     { pos: V(0.3, 0.55, 0.62), tgt: V(0.08, 0.04, 0.12), ex: 0.32, fg: "pcb", ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater"], hi: [], call: ["se", "soc", "ant"],
                    // NFC: the coil is on the bottom layer, so the board goes see-through and only the NFC parts stay solid
-                   nfc: { pos: V(0.32, 0.78, 0.42), tgt: V(0.08, 0.03, 0.03), ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater", "batteries", "pcb"], hi: ["trb_nfc_coil", "nfc_tag_ic", "secure_element", "via_nfc", "tr_nfc_bridge"] } },
+                   nfc: { pos: V(0.32, 0.78, 0.42), tgt: V(0.08, 0.03, 0.03), ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater", "batteries", "pcb"], hi: ["via_nfc", "tr_nfc_bridge"], call: ["se", "mcu", "tag", "coil"] } },
   "rebuild":     { pos: V(1.9, 1.15, 2.3), tgt: V(-0.1, 0.6, 0), ex: 0.55, ghost: [], hi: [] },
   "finale":      { pos: V(-0.85, 0.6, 1.2), tgt: V(-0.08, 0.16, 0), ex: 0, ghost: [], hi: [] },
 };
@@ -681,10 +757,11 @@ function start() {
                     name: obj.name, ghost: 0, glow: 0 });
       });
       const box = new THREE.Box3().setFromObject(obj);
+      obj.userData.box = box.clone();
       boxes[group] = boxes[group] ? boxes[group].union(box) : box;
     }
     for (const g in boxes) anchors[g] = boxes[g].getCenter(new THREE.Vector3());
-    return { scene: gltf.scene, parts: list, anchors };
+    return { scene: gltf.scene, parts: list, anchors, objs: [...gltf.scene.children], calls: {} };
   };
   const show = (v) => {
     const m = models[v];
@@ -710,8 +787,34 @@ function start() {
     }).catch(onFail);
   };
   sceneHooks.variant = (v) => { variant = v; load(v); };
-  const hiOf = (s) => (variant === "nfc" && s.hiNfc) || s.hi;
-  const shotOf = (n) => (variant === "nfc" && SHOTS[n].nfc) ? { ...SHOTS[n], ...SHOTS[n].nfc } : SHOTS[n];
+  const shotCache = {};
+  const shotOf = (n) => {
+    const key = variant + ":" + n;
+    if (shotCache[key]) return shotCache[key];
+    const s = (variant === "nfc" && SHOTS[n].nfc) ? { ...SHOTS[n], ...SHOTS[n].nfc } : { ...SHOTS[n] };
+    // follow the focus group up as it lifts, so close-ups stay on their part
+    const up = s.fg ? (EXPLODE[s.fg] || 0) * s.ex * LIFT / 1000 * S : 0;
+    s.pos = s.pos.clone(); s.tgt = s.tgt.clone(); s.pos.y += up; s.tgt.y += up;
+    s.call = s.call || [];
+    s.hiAll = [...s.hi, ...s.call.flatMap((c) => PARTS[c].m)];
+    s.fade = s.fade || 0.88;
+    return (shotCache[key] = s);
+  };
+  const hiOf = (s) => s.hiAll;
+  // callout anchor: centre of all meshes matching the part, in model space, plus its group (for the lift)
+  const anchorOf = (key) => {
+    const m = models[variant]; if (!m) return null;
+    if (key in m.calls) return m.calls[key];
+    let box = null, group = null;
+    const each = [];
+    for (const o of m.objs) if (PARTS[key].m.some((h) => o.name.startsWith(h))) {
+      box = box ? box.union(o.userData.box) : o.userData.box.clone(); group = group || o.userData.group;
+      each.push(o.userData.box.getCenter(new THREE.Vector3()));
+    }
+    // parts that come in fives point at one real instance (picked on screen), not at the empty middle
+    const multi = /×/.test(PARTS[key].en[0]);
+    return (m.calls[key] = box ? { pts: multi ? each : [box.getCenter(new THREE.Vector3())], group } : null);
+  };
 
   let ready = false;
   load(variant);
@@ -752,6 +855,56 @@ function start() {
   const tmp = new THREE.Vector3();
   const isWide = (n, s) => s.ex >= 0.5 || n.startsWith("hero") || n === "finale";
 
+  // name tags for the highlighted parts: leader from the part to a label beside it, labels kept apart vertically
+  const shown = new Set();
+  function placeCallouts(shot, alpha) {
+    const W = innerWidth, H = innerHeight, mobile = W < 720;
+    const items = [];
+    for (const key of shot.call) {
+      const an = anchorOf(key);
+      if (!an) continue;
+      let best = null;
+      for (const pt of an.pts) {
+        tmp.copy(pt);
+        tmp.y += (EXPLODE[an.group] || 0) * curEx * LIFT / 1000;
+        if (an.group === "door") tmp.x += DOOR_OUT * curEx / 1000;
+        tmp.multiplyScalar(S).project(camera);
+        if (tmp.z > 1) continue;
+        const x = (tmp.x * 0.5 + 0.5) * W, y = (-tmp.y * 0.5 + 0.5) * H;
+        // of several instances, take one toward the label column, avoiding ones another callout already uses
+        const score = x - (items.some((i) => Math.hypot(i.x - x, i.y - y) < 30) ? 1e4 : 0);
+        if (!best || score > best.score) best = { x, y, score };
+      }
+      if (!best) continue;
+      items.push({ key, x: best.x, y: best.y, ...calloutEl(key) });
+    }
+    const now = new Set(items.map((i) => i.key));
+    for (const k of shown) if (!now.has(k)) { const c = callEls[k]; c.el.style.opacity = 0; c.line.style.opacity = 0; c.dot.style.opacity = 0; }
+    shown.clear(); now.forEach((k) => shown.add(k));
+    if (!items.length) return;
+    // labels go in a column right of the parts (left if there is no room); the card owns the left of the screen
+    const minX = mobile ? 8 : Math.min(W * 0.42, 500), maxX = W - (mobile ? 8 : 200);   // 200: room for the chapter rail
+    for (const i of items) { i.w = i.el.offsetWidth; i.h = i.el.offsetHeight; }
+    const colW = Math.max(...items.map((i) => i.w));
+    // always to the right of the parts; on narrow screens the column slides over the model rather than under the card
+    const side = "r";
+    const colX = Math.max(minX, Math.min(Math.max(...items.map((i) => i.x)) + 46, maxX - colW));
+    items.sort((p, q) => p.y - q.y);
+    const top = (mobile ? 70 : 80), bottom = H - (mobile ? H * 0.45 : 30);
+    let y = top;
+    for (const i of items) { i.ly = Math.max(y, i.y - i.h / 2); y = i.ly + i.h + 8; }
+    const over = y - 8 - bottom;                        // push the column back up if it ran off the bottom
+    if (over > 0) for (const i of items) i.ly = Math.max(top, i.ly - over);
+    for (const i of items) {
+      const lx = side === "r" ? colX : colX + colW - i.w;
+      i.el.style.transform = `translate(${lx}px, ${i.ly}px)`;
+      const ex = side === "r" ? lx : lx + i.w, ey = i.ly + Math.min(i.h / 2, 16);
+      i.line.setAttribute("x1", i.x); i.line.setAttribute("y1", i.y); i.line.setAttribute("x2", ex); i.line.setAttribute("y2", ey);
+      i.dot.setAttribute("cx", i.x); i.dot.setAttribute("cy", i.y);
+      i.el.style.opacity = alpha; i.line.style.opacity = alpha * 0.8; i.dot.style.opacity = alpha;
+    }
+  }
+
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
     const [a, b, t] = currentBlend();
@@ -765,7 +918,7 @@ function start() {
       const ang = Math.sin(clock * 0.25) * 0.12;
       camPos.sub(camTgt).applyAxisAngle(new THREE.Vector3(0, 1, 0), ang).add(camTgt);
     }
-    const k = reduce ? 1 : 1 - Math.pow(0.0009, dt);
+    const k = reduce || STILL ? 1 : 1 - Math.pow(0.0009, dt);
     curPos.lerp(camPos, k); curTgt.lerp(camTgt, k); curEx = lerp(curEx, ex, k);
     camera.position.copy(curPos); camera.lookAt(curTgt);
 
@@ -780,7 +933,7 @@ function start() {
         const ghostT = lerp(gA.has(g) ? 1 : 0, gB.has(g) ? 1 : 0, t);
         const hiT = lerp(hiOf(A).some((h) => p.name.startsWith(h)) ? 1 : 0, hiOf(B).some((h) => p.name.startsWith(h)) ? 1 : 0, t);
         p.ghost = lerp(p.ghost, ghostT, k); p.glow = lerp(p.glow, hiT, k);
-        const op = p.baseOpacity * (1 - 0.88 * p.ghost * (1 - p.glow));
+        const op = p.baseOpacity * (1 - lerp(A.fade, B.fade, t) * p.ghost * (1 - p.glow));
         p.mat.opacity = op;
         p.mat.depthWrite = op > 0.6;
         if (p.mat.emissive) p.mat.emissive.copy(p.em).lerp(HI, 0.5 * p.glow * pulse);
@@ -799,6 +952,7 @@ function start() {
         el.style.top = `${y}px`;
         el.style.opacity = showLabels && innerWidth >= 720 ? 1 : 0;
       }
+      placeCallouts(t < 0.5 ? A : B, Math.max(0, Math.min(1, ((t < 0.5 ? 1 - t : t) - 0.62) / 0.25)));
     }
     renderer.render(scene, camera);
 
