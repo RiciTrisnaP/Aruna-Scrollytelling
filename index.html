@@ -454,12 +454,12 @@ main { position: relative; z-index: 3; }
         <div data-l="en">
           <span class="why">Power</span>
           <h3>Nothing to switch on, nothing to drain</h3>
-          <p>The cells ship inside. In storage the circuit is fully open; the press that starts the test also powers the device through a latch. The rear door exists only so the cells come out for recycling.</p>
+          <p>The cells ship inside. In storage the circuit is fully open; the vial, pressed to start the test, pushes the vial switch, which turns the power latch on. The device then keeps itself on until the result is saved. The rear door exists only so the cells come out for recycling.</p>
         </div>
         <div data-l="id">
           <span class="why">Daya</span>
           <h3>Tidak perlu dinyalakan, tidak menguras baterai</h3>
-          <p>Baterai sudah terpasang dari pabrik. Selama disimpan, rangkaian terputus sepenuhnya; tekanan yang memulai tes juga menyalakan alat lewat sebuah latch. Pintu belakang hanya ada agar baterai bisa dikeluarkan untuk didaur ulang.</p>
+          <p>Baterai sudah terpasang dari pabrik. Selama disimpan, rangkaian terputus sepenuhnya; vial yang ditekan untuk memulai tes menekan saklar vial, yang menyalakan power latch. Setelah itu alat menjaga dirinya tetap menyala sampai hasil tersimpan. Pintu belakang hanya ada agar baterai bisa dikeluarkan untuk didaur ulang.</p>
         </div>
       </div>
     </div>
@@ -601,6 +601,9 @@ const PARTS = {
   shroud: { m: ["shroud"], en: ["Light shrouds ×5", "block stray light"], id: ["Tudung cahaya ×5", "menghalangi cahaya liar"] },
   tia:    { m: ["tia_"], en: ["Amplifier (TIA)", "turns the tiny photodiode current into a voltage, right beside the diodes; 5 resistors set each channel's gain"],
             id: ["Penguat (TIA)", "mengubah arus kecil fotodioda jadi tegangan, tepat di samping dioda; 5 resistor mengatur gain tiap kanal"] },
+  lidhdr: { m: ["lid_header"], en: ["Lid board connector", "the flex cable from the optical lid plugs in here"], id: ["Konektor board lid", "kabel flex dari lid optik masuk ke sini"] },
+  htrconn:{ m: ["heater_connector"], en: ["Heater connector", "the heater film's cable plugs in here"], id: ["Konektor pemanas", "kabel film pemanas masuk ke sini"] },
+  mosfet: { m: ["mosfet"], en: ["Heater MOSFET", "switches the heater current on and off to hold 65 °C"], id: ["MOSFET pemanas", "menyalakan dan mematikan arus pemanas untuk menjaga 65 °C"] },
   conn:   { m: ["lid_cable_connector"], en: ["Lid cable connector", "joins the lid board to the flex cable"], id: ["Konektor kabel lid", "menghubungkan board lid ke kabel flex"] },
   flex:   { m: ["lid_cable$", "lid_cable_drop", "lid_cable_plug"], en: ["Flex cable", "3.3 V, ground, 5 signals and the switch line to the main board"],
             id: ["Kabel flex", "3,3 V, ground, 5 sinyal dan jalur saklar ke board utama"] },
@@ -688,7 +691,7 @@ const SHOTS = {
                    ghost: ["top", "bottom", "door", "lid", "vial", "heater", "pcb", "batteries"], hi: [], call: ["well", "conduit", "chamber", "vent"] },
   "heater":      { pos: V(0.25, 0.42, 0.75), tgt: V(-0.3, 0.08, 0), ex: 0.28, fg: "heater", ghost: ["top", "bottom", "door", "vial", "lid", "cartridge"], hi: [], call: ["film", "spread", "ntc", "foam"] },
   "optics":      { pos: V(-0.825, 0.51, 0.775), tgt: V(-0.24, 0.12, 0.06), ex: 0.32, fg: "cartridge", ghost: ["top", "bottom", "door", "vial", "heater"], hi: [], call: ["pd", "shroud", "chamber", "led", "sw", "conn", "flex", "tia"] },
-  "electronics": { pos: V(0.45, 0.62, 0.55), tgt: V(0.05, 0.05, 0.06), ex: 0.32, fg: "pcb", ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater"], hi: [], call: ["soc", "mcu", "se", "reg", "latch", "ant", "coil"] },
+  "electronics": { pos: V(0.45, 0.62, 0.55), tgt: V(0.05, 0.05, 0.06), ex: 0.32, fg: "pcb", ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater"], hi: [], call: ["soc", "mcu", "se", "reg", "latch", "mosfet", "htrconn", "lidhdr", "ant", "coil"] },
   "d-form":      { pos: V(0.3, 0.05, 1.15), tgt: V(-0.1, 0.02, 0), ex: 0, ghost: ["top", "bottom", "door"], hi: [], call: ["cells", "pcb"] },
   "d-chamber":   { pos: V(-0.18, 0.62, 0.3), tgt: V(-0.3, 0.12, 0), ex: 0, fade: 0.96, ghost: ["top", "bottom", "door", "lid", "vial", "pcb", "heater", "batteries"], hi: [], call: ["chamber", "vent"] },
   "d-vents":     { pos: V(-0.42, 0.85, 0.35), tgt: V(-0.3, 0.12, 0), ex: 0, fade: 0.96, ghost: ["top", "bottom", "door", "lid", "vial", "pcb", "heater", "batteries"], hi: [], call: ["vent", "conduit"] },
@@ -851,6 +854,7 @@ function start() {
 
   let ready = false;
   load(variant);
+  if (STILL) window.__aruna = { camera, models, get variant() { return variant; } };   // ?still: inspection hook
   const steps = [...document.querySelectorAll("[data-shot]")];
   const railLinks = [...document.querySelectorAll("#rail a")];
   const chapters = [...document.querySelectorAll(".chapter")];
