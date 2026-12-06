@@ -266,18 +266,6 @@ main { position: relative; z-index: 3; }
       <div data-l="en"><div class="eyebrow">Deconstruction</div><h2>Nine parts, stacked like <em>petals</em></h2></div>
       <div data-l="id"><div class="eyebrow">Pembongkaran</div><h2>Sembilan bagian, bertumpuk seperti <em>kelopak</em></h2></div>
     </div>
-    <div class="step" data-shot="explode-half">
-      <div class="card">
-        <div data-l="en">
-          <h3>Everything lifts along one axis</h3>
-          <p>Every layer sits directly above the one below it. Assembly is a single downward motion, and the heater, cartridge and optics share one vertical stack over the batteries.</p>
-        </div>
-        <div data-l="id">
-          <h3>Semua terangkat di satu sumbu</h3>
-          <p>Setiap lapisan duduk tepat di atas lapisan di bawahnya. Perakitannya cukup satu gerakan ke bawah, dan pemanas, cartridge serta optik berbagi satu tumpukan tegak di atas baterai.</p>
-        </div>
-      </div>
-    </div>
     <div class="step" data-shot="explode-full">
       <div class="card">
         <div data-l="en">
@@ -907,7 +895,6 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const SHOTS = {
   "hero":        { pos: V(0.95, 0.62, 1.15), tgt: V(-0.1, 0.16, 0), ex: 0, ghost: [], hi: [] },
   "hero-turn":   { pos: V(1.25, 0.82, 0.3), tgt: V(0.05, 0.16, 0), ex: 0, ghost: [], hi: [], call: ["panel", "pipes"] },
-  "explode-half":{ pos: V(1.6, 1.0, 2.0), tgt: V(-0.1, 0.55, 0), ex: 0.5, ghost: [], hi: [] },
   "explode-full":{ pos: V(2.9, 1.65, 3.55), tgt: V(-0.12, 1.0, 0), ex: 1, ghost: [], hi: [], labels: true },
   // inside, by system: each shot labels (and lights) only the parts its step is about
   "s-press":     { pos: V(0.22, 0.52, 0.8), tgt: V(-0.3, 0.3, 0), ex: 0, fade: 0.94,
