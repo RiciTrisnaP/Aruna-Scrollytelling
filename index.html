@@ -46,7 +46,7 @@
   --plum: #2a1b2e; --plum-2: #3a2641; --petal: #fbeef3; --mist: #cdb8cf; --rose: #f2a7c3; --on-rose: #2a1b2e;
   --line: rgba(251, 238, 243, 0.14); color-scheme: dark;
 }
-html { background: var(--plum); }
+html { background: var(--plum); }   /* scrolling settles on whole steps: see "settle" in the script */
 [hidden] { display: none !important; }
 html[data-lang="id"] [data-l="en"], html:not([data-lang="id"]) [data-l="id"] { display: none !important; }
 html[data-variant="nfc"] [data-v="ble"], html:not([data-variant="nfc"]) [data-v="nfc"] { display: none !important; }
@@ -735,6 +735,59 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+// a chapter heading is a stopping point too, so it shows the view of the step that follows it
+for (const h of document.querySelectorAll(".chapter-head")) {
+  const next = h.nextElementSibling;
+  if (next && next.dataset.shot) h.dataset.shot = next.dataset.shot;
+}
+
+// --- settle: when scrolling stops, glide to a whole step (a card or chapter heading centred), never halfway.
+// Any deliberate move counts: a small scroll down goes to the next step, not back to the one you left.
+// Page Down / Up, arrow keys and Space move exactly one step (also what presentation clickers send).
+const stopsY = () => {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  const ys = [...document.querySelectorAll(".step, .chapter-head")].map((el) => {
+    if (el.id === "intro") return 0;            // the opening view is the top of the page
+    const r = el.getBoundingClientRect();
+    return Math.max(0, Math.min(max, Math.round(r.top + scrollY + r.height / 2 - innerHeight / 2)));
+  });
+  ys.push(max);                                   // the very end, so the footer is reachable
+  return [...new Set(ys)].sort((a, b) => a - b);
+};
+let settledY = scrollY, gliding = false, glideUntil = 0, idle = 0, touching = false;
+const glideTo = (y) => {
+  if (Math.abs(y - scrollY) < 2) { settledY = y; return; }
+  gliding = true; glideUntil = performance.now() + 900; settledY = y;
+  scrollTo({ top: y, behavior: reduce ? "auto" : "smooth" });
+};
+const settle = () => {
+  if (touching) return;
+  // a glide in progress is left alone; if the reader scrolled during it, treat where they are as a new move
+  if (gliding) { if (Math.abs(scrollY - settledY) < 3) { gliding = false; return; } if (performance.now() < glideUntil) return; gliding = false; }
+  const y = scrollY, stops = stopsY();
+  const moved = y - settledY;
+  if (Math.abs(moved) < 4) return;
+  let target = stops.reduce((a, b) => (Math.abs(b - y) < Math.abs(a - y) ? b : a));
+  // nudged but would fall back to where it started: take the next stop in the direction of the scroll
+  if (Math.abs(target - settledY) < 4 && Math.abs(moved) > 40) {
+    target = moved > 0 ? (stops.find((v) => v > settledY + 4) ?? target) : ([...stops].reverse().find((v) => v < settledY - 4) ?? target);
+  }
+  glideTo(target);
+};
+addEventListener("scroll", () => { clearTimeout(idle); idle = setTimeout(settle, 140); }, { passive: true });
+addEventListener("touchstart", () => { touching = true; }, { passive: true });
+addEventListener("touchend", () => { touching = false; clearTimeout(idle); idle = setTimeout(settle, 140); }, { passive: true });
+addEventListener("keydown", (e) => {
+  const t = e.target;
+  if (e.altKey || e.ctrlKey || e.metaKey || (t && t.closest && t.closest("input, textarea, select, button, [contenteditable]"))) return;
+  const down = ["PageDown", "ArrowDown"].includes(e.key) || (e.key === " " && !e.shiftKey);
+  const up = ["PageUp", "ArrowUp"].includes(e.key) || (e.key === " " && e.shiftKey);
+  if (!down && !up) return;
+  e.preventDefault();
+  const stops = stopsY(), from = gliding ? settledY : scrollY;
+  const next = down ? stops.find((v) => v > from + 4) : [...stops].reverse().find((v) => v < from - 4);
+  if (next !== undefined) glideTo(next);
+});
 const STILL = new URLSearchParams(location.search).has("still");   // ?still: jump straight to each shot (for checking frames)
 const stage = document.getElementById("stage");
 const loading = document.getElementById("loading");
