@@ -755,7 +755,11 @@ addEventListener("touchstart", () => { touching = true; }, { passive: true });
 addEventListener("touchend", () => { touching = false; clearTimeout(idle); idle = setTimeout(settle, 140); }, { passive: true });
 addEventListener("keydown", (e) => {
   const t = e.target;
-  if (e.altKey || e.ctrlKey || e.metaKey || (t && t.closest && t.closest("input, textarea, select, button, [contenteditable]"))) return;
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  // text fields keep every key; a focused button or link (say, the version switch just clicked) keeps only
+  // Space and Enter, which press it; the arrows and Page Up/Down still move the page one step
+  if (t && t.closest && t.closest("input, textarea, select, [contenteditable]")) return;
+  if (e.key === " " && t && t.closest && t.closest("button, a")) return;
   const down = ["PageDown", "ArrowDown"].includes(e.key) || (e.key === " " && !e.shiftKey);
   const up = ["PageUp", "ArrowUp"].includes(e.key) || (e.key === " " && e.shiftKey);
   if (!down && !up) return;
