@@ -573,6 +573,8 @@ const LABEL_TEXT = {
   id: { bottom: "Cangkang bawah + ruang baterai", door: "Pintu baterai", batteries: "2 baterai AA", pcb: "PCB utama",
         heater: "Tumpukan pemanas", cartridge: "Cartridge, 5 × 25 µL", lid: "Lid optik", top: "Tutup atas + panel hasil", vial: "Vial sampel" },
 };
+// a mesh-name pattern is a prefix, or an exact name when it ends in "$"
+const nameIs = (n, h) => h.endsWith("$") ? n === h.slice(0, -1) : n.startsWith(h);
 // --- callouts: what each highlighted part is called and what it is made of (prefixes match mesh names)
 const PARTS = {
   vial:   { m: ["vial_body", "vial_cap", "cap_rib", "swab_", "vial_liquid", "vial_foil_base"],
@@ -595,7 +597,11 @@ const PARTS = {
   led:    { m: ["excite_led"], en: ["Excitation LEDs ×5", "green, on the main board under each chamber"], id: ["LED eksitasi ×5", "hijau, di board utama di bawah tiap chamber"] },
   pd:     { m: ["photodiode"], en: ["Photodiodes ×5", "on the optical lid, read the colour"], id: ["Fotodioda ×5", "di lid optik, membaca warna"] },
   shroud: { m: ["shroud"], en: ["Light shrouds ×5", "block stray light"], id: ["Tudung cahaya ×5", "menghalangi cahaya liar"] },
-  tia:    { m: ["tia_"], en: ["Amplifier (TIA)", "MCP6001 + feedback resistors"], id: ["Penguat (TIA)", "MCP6001 + resistor umpan balik"] },
+  tia:    { m: ["tia_"], en: ["Amplifiers (TIA) + 5 gain resistors", "turn the tiny photodiode current into a voltage, right beside the diodes"],
+            id: ["Penguat (TIA) + 5 resistor gain", "mengubah arus kecil fotodioda jadi tegangan, tepat di samping dioda"] },
+  conn:   { m: ["lid_cable_connector"], en: ["Lid cable connector", "joins the lid board to the flex cable"], id: ["Konektor kabel lid", "menghubungkan board lid ke kabel flex"] },
+  flex:   { m: ["lid_cable$", "lid_cable_drop", "lid_cable_plug"], en: ["Flex cable", "3.3 V, ground, 5 signals and the switch line to the main board"],
+            id: ["Kabel flex", "3,3 V, ground, 5 sinyal dan jalur saklar ke board utama"] },
   soc:    { m: ["ble_soc", "ble_crystal"], en: ["Bluetooth SoC", "nRF52832 + 32 MHz crystal; runs the test"], id: ["SoC Bluetooth", "nRF52832 + kristal 32 MHz; menjalankan tes"] },
   mcu:    { m: ["mcu"], en: ["Microcontroller", "STM32L051; runs the test"], id: ["Mikrokontroler", "STM32L051; menjalankan tes"] },
   se:     { m: ["secure_element"], en: ["Secure element", "ATECC608B; holds the key, signs the result"], id: ["Secure element", "ATECC608B; menyimpan kunci, menandatangani hasil"] },
@@ -679,7 +685,7 @@ const SHOTS = {
   "fluidics":    { pos: V(-0.12, 0.92, 0.42), tgt: V(-0.3, 0.12, 0), ex: 0, fade: 0.96,
                    ghost: ["top", "bottom", "door", "lid", "vial", "heater", "pcb", "batteries"], hi: [], call: ["well", "conduit", "chamber", "vent"] },
   "heater":      { pos: V(0.25, 0.42, 0.75), tgt: V(-0.3, 0.08, 0), ex: 0.28, fg: "heater", ghost: ["top", "bottom", "door", "vial", "lid", "cartridge"], hi: [], call: ["film", "spread", "ntc", "foam"] },
-  "optics":      { pos: V(-0.75, 0.42, 0.55), tgt: V(-0.3, 0.12, 0), ex: 0.32, fg: "cartridge", ghost: ["top", "bottom", "door", "vial", "heater"], hi: [], call: ["pd", "shroud", "chamber", "led"] },
+  "optics":      { pos: V(-0.75, 0.42, 0.55), tgt: V(-0.3, 0.12, 0), ex: 0.32, fg: "cartridge", ghost: ["top", "bottom", "door", "vial", "heater"], hi: [], call: ["pd", "shroud", "chamber", "led", "sw", "conn", "flex", "tia"] },
   "electronics": { pos: V(0.45, 0.62, 0.55), tgt: V(0.05, 0.05, 0.06), ex: 0.32, fg: "pcb", ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater"], hi: [], call: ["soc", "mcu", "se", "reg", "latch", "ant", "coil"] },
   "d-form":      { pos: V(0.3, 0.05, 1.15), tgt: V(-0.1, 0.02, 0), ex: 0, ghost: ["top", "bottom", "door"], hi: [], call: ["cells", "pcb"] },
   "d-chamber":   { pos: V(-0.18, 0.62, 0.3), tgt: V(-0.3, 0.12, 0), ex: 0, fade: 0.96, ghost: ["top", "bottom", "door", "lid", "vial", "pcb", "heater", "batteries"], hi: [], call: ["chamber", "vent"] },
@@ -832,7 +838,7 @@ function start() {
     if (key in m.calls) return m.calls[key];
     let box = null, group = null;
     const each = [];
-    for (const o of m.objs) if (PARTS[key].m.some((h) => o.name.startsWith(h))) {
+    for (const o of m.objs) if (PARTS[key].m.some((h) => nameIs(o.name, h))) {
       box = box ? box.union(o.userData.box) : o.userData.box.clone(); group = group || o.userData.group;
       each.push(o.userData.box.getCenter(new THREE.Vector3()));
     }
@@ -969,8 +975,8 @@ function start() {
         const back = g === "door" ? DOOR_OUT * curEx / 1000 : 0;
         o.position.set(o.userData.base.x + back, o.userData.base.y + lift, o.userData.base.z);
         const ghostT = lerp(gA.has(g) ? 1 : 0, gB.has(g) ? 1 : 0, t);
-        let hiT = lerp(hiOf(A).some((h) => p.name.startsWith(h)) ? 1 : 0, hiOf(B).some((h) => p.name.startsWith(h)) ? 1 : 0, t);
-        const isAct = actM && actM.some((h) => p.name.startsWith(h));
+        let hiT = lerp(hiOf(A).some((h) => nameIs(p.name, h)) ? 1 : 0, hiOf(B).some((h) => nameIs(p.name, h)) ? 1 : 0, t);
+        const isAct = actM && actM.some((h) => nameIs(p.name, h));
         if (actM) hiT = isAct ? 1 : hiT * 0.25;
         p.ghost = lerp(p.ghost, ghostT, k); p.glow = lerp(p.glow, hiT, k);
         p.act = lerp(p.act || 0, isAct ? 1 : 0, k);
