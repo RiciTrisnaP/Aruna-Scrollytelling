@@ -777,7 +777,8 @@ function start() {
         mat.transparent = true;
         mat.envMapIntensity = 0.4;                // less studio glare on the glossy shells
         m.material = mat;
-        list.push({ mesh: obj, m, mat, baseOpacity: mat.opacity, col: mat.color.clone(), em: mat.emissive ? mat.emissive.clone() : new THREE.Color(0, 0, 0),
+        list.push({ mesh: obj, m, mat, baseOpacity: mat.opacity, col: mat.color.clone(),
+                    ei: mat.emissiveIntensity ?? 1, tr: mat.transmission || 0, em: mat.emissive ? mat.emissive.clone() : new THREE.Color(0, 0, 0),
                     name: obj.name, ghost: 0, glow: 0 });
       });
       const box = new THREE.Box3().setFromObject(obj);
@@ -983,9 +984,12 @@ function start() {
         p.mat.depthWrite = !onTop && op > 0.6;
         p.mat.depthTest = !onTop;
         p.m.renderOrder = onTop ? 10 : 0;
+        // light pipes and the heater film are see-through (glTF transmission), which washes the pink out
+        if (p.tr) p.mat.transmission = onTop ? 0 : p.tr;
         if (p.mat.emissive) {
           p.mat.emissive.copy(p.em).lerp(HI, 0.5 * p.glow * pulse).lerp(HOT, 0.9 * p.act);
-          p.mat.emissiveIntensity = 1 + 2.4 * p.act * blink;
+          // keep each part's own glow (the lit status LEDs are bright) and blend to the blinking pink when active
+          p.mat.emissiveIntensity = lerp(p.ei, 1 + 2.4 * blink, p.act);
         }
       }
       const showLabels = (A.labels ? 1 - t : 0) + (B.labels ? t : 0) > 0.6;
