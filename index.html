@@ -1481,8 +1481,9 @@ function start() {
     labGlow.clear();
     if (lab) {
       for (const u of lab.conduits) u.value = Math.min(1, curFlow / 0.6);
-      // the well floods once the foil is pierced, near the bottom of the stroke, and stays wet
-      const wf = Math.max(sm(0.55, 1, curPress), curFlow > 0.02 ? 1 : 0);
+      // the well floods once the foil is pierced, near the bottom of the stroke; before the vial is
+      // pressed (kit, hero, exploded view) it is dry, after it (every later shot) it stays full
+      const wf = sm(0.55, 1, curPress);
       const W = lab.well, gh = lab.wellPart ? lab.wellPart.ghost : 0;
       W.visible = wf > 0.01;
       W.scale.y = Math.max(0.001, wf);
