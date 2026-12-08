@@ -708,6 +708,7 @@ main { position: relative; z-index: 3; }
 <script type="module">
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1040,15 +1041,26 @@ function start() {
     document.getElementById("fallback").hidden = false;
     loading.hidden = true;
   };
-  // the models ship as base64 text (the artifact host serves .txt, not .glb), decoded here
+  // the models are Draco-compressed GLB. A normal host (Vercel) serves the .glb itself; the artifact
+  // host serves .txt but not .glb, so there the same file comes as base64 text and is decoded here
+  const draco = new DRACOLoader().setDecoderPath("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/");
+  const gltfLoader = new GLTFLoader().setDRACOLoader(draco);
+  const isGlb = (buf) => buf.byteLength > 12 && new TextDecoder().decode(new Uint8Array(buf, 0, 4)) === "glTF";
+  const fromText = (v) => fetch(v === "nfc" ? "aruna-glb-nfc.txt" : "aruna-glb.txt")
+    .then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })
+    .then((b64) => {
+      const bin = atob(b64.trim()), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes.buffer;
+    });
   const load = (v) => {
     if (models[v]) return show(v);
     loading.hidden = false;
-    fetch(v === "nfc" ? "aruna-glb-nfc.txt" : "aruna-glb.txt").then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); }).then((b64) => {
-      const bin = atob(b64.trim()), bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      new GLTFLoader().parse(bytes.buffer, "", (gltf) => { models[v] = prepare(gltf); show(v); }, onFail);
-    }).catch(onFail);
+    fetch(v === "nfc" ? "aruna-nfc.glb" : "aruna.glb")
+      .then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)
+      .then((buf) => (buf && isGlb(buf) ? buf : fromText(v)))
+      .then((buf) => gltfLoader.parse(buf, "", (gltf) => { models[v] = prepare(gltf); show(v); }, onFail))
+      .catch(onFail);
   };
   sceneHooks.variant = (v) => { variant = v; load(v); };
   const shotCache = {};

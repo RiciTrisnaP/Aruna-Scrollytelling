@@ -8,9 +8,21 @@ theme (light or dark; by default it follows the system). The choices are remembe
 `index.html?v=nfc` opens the NFC version directly.
 
 - `index.html`: the page (three.js 0.160 from jsDelivr; no build step).
-- `aruna-glb.txt` and `aruna-glb-nfc.txt`: the models, `cad/v1.4_bluetooth/hpv_compact.glb` and
-  `cad/v1.4_nfc/hpv_compact.glb` as base64 text. The page decodes them (the artifact host does not serve
-  `.glb`), and loads the NFC model only when that version is picked. Regenerate after a model change:
+- `aruna.glb` and `aruna-nfc.glb`: the models (`cad/v1.4_bluetooth/hpv_compact.glb` and
+  `cad/v1.4_nfc/hpv_compact.glb`), Draco-compressed; the page decodes them with three.js' DRACOLoader
+  (decoder from jsDelivr) and loads the NFC model only when that version is picked.
+- `aruna-glb.txt` and `aruna-glb-nfc.txt`: the same files as base64 text, for the claude.ai artifact host,
+  which does not serve `.glb`. The page uses them only when the `.glb` can't be fetched.
+
+  Regenerate all four after a model change:
+
+  ```bash
+  cp cad/v1.4_bluetooth/hpv_compact.glb web/inside-aruna/aruna.glb
+  ```
+
+  ```bash
+  cp cad/v1.4_nfc/hpv_compact.glb web/inside-aruna/aruna-nfc.glb
+  ```
 
   ```bash
   base64 -w 0 cad/v1.4_bluetooth/hpv_compact.glb > web/inside-aruna/aruna-glb.txt
