@@ -1426,6 +1426,11 @@ function start() {
   const kv3 = new THREE.Vector3(), kq = new THREE.Quaternion(), kqId = new THREE.Quaternion(), kqTilt = new THREE.Quaternion();
   const X_AXIS = new THREE.Vector3(1, 0, 0);
   const TIP_EDGE = new THREE.Vector3(0, -0.206, 0.335);   // the box's front bottom edge, scene units (lid 107 mm deep)
+  // the lid set aside (kit-root coords, m): propped up behind the box (base floor -0.1106, back wall -0.0716),
+  // tipped 50 deg so its printed top faces the camera; the lid is 167 x 107 x 60 mm, origin at its rim centre
+  const LID_REST_ROT = 50 * Math.PI / 180, LID_S = Math.sin(LID_REST_ROT), LID_C = Math.cos(LID_REST_ROT);
+  const LID_REST_X = 0.02, LID_REST_Y = -0.1106 + 0.0535 * LID_S,                 // front rim edge on the floor
+        LID_REST_Z = -0.0716 - 0.02 - (0.0596 * LID_S + 0.0535 * LID_C);         // 20 mm behind the base
   // kit stage 0 -> 1: lid up and back, leaflet and card out onto the table in front;
   // 1 -> 2: the box sinks away, the vial travels into the port, and the device stands alone
   function animateKit(kv) {
@@ -1433,8 +1438,11 @@ function start() {
     kit.root.visible = kv < 1.995;
     const L = N.lid;
     // (the box first tips flat, kit 0 -> 0.35; only then does the lid come off)
-    L.o.position.copy(L.p).add(kv3.set(0, 0.16 * sm(0.35, 0.75, p1) + 0.02 * p2, -0.2 * sm(0.55, 1, p1)));
-    L.o.quaternion.copy(L.q).premultiply(kqTilt.setFromAxisAngle(X_AXIS, -0.55 * sm(0.55, 1, p1)));
+    // the lid lifts clear of the walls, swings back, and is set down propped up behind the box, print to the viewer
+    const lUp = sm(0.35, 0.6, p1), lGo = sm(0.5, 0.85, p1), lDown = sm(0.75, 1, p1);
+    L.o.position.lerpVectors(L.p, kv3.set(LID_REST_X, LID_REST_Y, LID_REST_Z), lGo);
+    L.o.position.y += 0.075 * lUp * (1 - lDown);
+    L.o.quaternion.copy(L.q).premultiply(kqTilt.setFromAxisAngle(X_AXIS, LID_REST_ROT * sm(0.5, 0.9, p1)));
     fade(L, 1 - sm(0.05, 0.5, p2));
     const out = sm(0.65, 1, p1);                   // leaflet and card: lifted over the wall, laid in front
     const F = N.leaflet, C = N.card;
