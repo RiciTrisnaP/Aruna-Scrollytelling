@@ -886,7 +886,8 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // fg: the group the camera follows as it lifts in the explode; call: parts named on screen (and highlighted);
 // fade: how far the ghosted groups fade (1 = gone)
 const SHOTS = {
-  "hero":        { pos: V(0.95, 0.62, 1.15), tgt: V(-0.1, 0.16, 0), ex: 0, ghost: [], hi: [] },
+  // three-quarter from the front: the result panel faces the reader, the vial behind it, clear of the title
+  "hero":        { pos: V(1.27, 0.83, 0.92), tgt: V(-0.23, 0.12, 0.11), ex: 0, ghost: [], hi: [] },
   "hero-turn":   { pos: V(1.25, 0.82, 0.3), tgt: V(0.05, 0.16, 0), ex: 0, ghost: [], hi: [], call: ["panel", "pipes"] },
   "explode-full":{ pos: V(2.9, 1.65, 3.55), tgt: V(-0.12, 1.0, 0), ex: 1, ghost: [], hi: [], labels: true },
   // inside, by system: each shot labels (and lights) only the parts its step is about
@@ -1205,10 +1206,6 @@ function start() {
     const far = lerp(isWide(a, A) ? 1.9 : 1.3, isWide(b, B) ? 1.9 : 1.3, t) * (innerWidth < 720 ? 1.35 : 1);
     camPos.sub(camTgt).multiplyScalar(far).add(camTgt);
     const ex = lerp(A.ex, B.ex, t);
-    if (!reduce && (a === "hero" || a === "finale") && t < 0.05) {
-      const ang = Math.sin(clock * 0.25) * 0.12;
-      camPos.sub(camTgt).applyAxisAngle(new THREE.Vector3(0, 1, 0), ang).add(camTgt);
-    }
     const k = reduce || STILL ? 1 : 1 - Math.pow(0.0009, dt);
     curPos.lerp(camPos, k); curTgt.lerp(camTgt, k); curEx = lerp(curEx, ex, k);
     camera.position.copy(curPos); camera.lookAt(curTgt);
