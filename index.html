@@ -1219,6 +1219,16 @@ function start() {
       beam.visible = false;
       m.scene.add(beam); lab.beams.push(beam);
     }
+    // the sample in the inlet well (the render has it; the web model does not): from the well floor (12 mm)
+    // up to just under the pressed vial (14.7 mm), Ø14.3 mm, round the pierce spike
+    const well = new THREE.Mesh(new THREE.CylinderGeometry(0.00715, 0.00715, 0.0027, 64),
+      new THREE.MeshStandardMaterial({ color: 0x3a74d6, roughness: 0.15, transparent: true, opacity: 0, depthWrite: false,
+                                       emissive: 0x16306a, emissiveIntensity: 0.6 }));
+    well.position.set(CART_X / 1000, 0.012 + 0.00135, 0);
+    well.visible = false;
+    well.renderOrder = 3;            // drawn after the clear cartridge, or it vanishes behind it
+    m.scene.add(well);
+    lab.well = well; lab.wellPart = m.parts.find((p) => p.name === "inlet_well");
     const c0 = m.parts.find((p) => p.name === "chamber_liquid_0");
     lab.pinkCol = c0 ? c0.col.clone() : new THREE.Color(0xd91f59); lab.pinkEm = c0 ? c0.em.clone() : lab.pinkCol.clone();
     m.lab = lab;
@@ -1471,6 +1481,13 @@ function start() {
     labGlow.clear();
     if (lab) {
       for (const u of lab.conduits) u.value = Math.min(1, curFlow / 0.6);
+      // the well floods once the foil is pierced, near the bottom of the stroke, and stays wet
+      const wf = Math.max(sm(0.55, 1, curPress), curFlow > 0.02 ? 1 : 0);
+      const W = lab.well, gh = lab.wellPart ? lab.wellPart.ghost : 0;
+      W.visible = wf > 0.01;
+      W.scale.y = Math.max(0.001, wf);
+      W.position.y = 0.012 + 0.0027 * wf / 2 + (EXPLODE.cartridge || 0) * curEx * LIFT / 1000;
+      W.material.opacity = 0.78 * (1 - 0.9 * gh);
       for (const u of lab.chambers) u.value = Math.max(0, Math.min(1, (curFlow - 0.6) / 0.4));
       // reading: each chamber in turn, LED on -> light through the chamber -> photodiode reads
       const slot = clock / 0.75, kk = Math.floor(slot) % 5, fr = slot % 1;
