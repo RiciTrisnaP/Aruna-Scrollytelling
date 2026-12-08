@@ -228,20 +228,58 @@ main { position: relative; z-index: 3; }
 <main>
   <!-- 1 Introduction -->
   <section class="chapter">
-    <div id="intro" class="step" data-shot="hero">
+    <div id="intro" class="step" data-shot="kit-closed">
       <div data-l="en">
         <div class="eyebrow">Aruna v1.4 <span data-v="ble">Bluetooth</span><span data-v="nfc">NFC</span> · concept model</div>
         <h1>HPV screening that fits in a <em>palm</em>.</h1>
         <p class="lede">A single-use self-test for the HPV types behind most cervical cancer. Swab, press the vial, and read a signed result in about 45 minutes, at home.</p>
         <div class="spec"><b>96 × 52 mm</b><b>5 sealed reactions</b><b>LAMP at 65 °C</b><b>2× AA, factory-fitted</b><b data-v="ble">Bluetooth LE</b><b data-v="nfc">NFC</b></div>
-        <div class="cue">Scroll to take it apart</div>
+        <div class="cue">Scroll to open the kit</div>
       </div>
       <div data-l="id">
         <div class="eyebrow">Aruna v1.4 <span data-v="ble">Bluetooth</span><span data-v="nfc">NFC</span> · model konsep</div>
         <h1>Skrining HPV dalam <em>genggaman</em>.</h1>
         <p class="lede">Tes mandiri sekali pakai untuk tipe HPV penyebab sebagian besar kanker serviks. Swab, tekan vial, dan baca hasil bertanda tangan digital dalam sekitar 45 menit, di rumah.</p>
         <div class="spec"><b>96 × 52 mm</b><b>5 reaksi tersegel</b><b>LAMP 65 °C</b><b>2× AA, terpasang dari pabrik</b><b data-v="ble">Bluetooth LE</b><b data-v="nfc">NFC</b></div>
-        <div class="cue">Gulir untuk membongkarnya</div>
+        <div class="cue">Gulir untuk membuka kit</div>
+      </div>
+    </div>
+    <div class="step" data-shot="kit-open">
+      <div class="card">
+        <div data-l="en">
+          <h3>What comes in the box</h3>
+          <ul>
+            <li>The device, batteries already fitted</li>
+            <li>The sample vial with its buffer</li>
+            <li>A flocked swab in a peel pouch</li>
+            <li>The kit card with the QR code that pairs your phone</li>
+            <li>A folded instructions leaflet</li>
+          </ul>
+          <p>The tray is numbered in the order you use things: 1 vial, 2 swab, 3 device.</p>
+        </div>
+        <div data-l="id">
+          <h3>Isi kotaknya</h3>
+          <ul>
+            <li>Alat tes, baterai sudah terpasang</li>
+            <li>Vial sampel berisi cairan buffer</li>
+            <li>Swab flocked dalam kantong steril</li>
+            <li>Kartu kit dengan kode QR untuk memasangkan ponsel</li>
+            <li>Lembar petunjuk pakai</li>
+          </ul>
+          <p>Wadahnya bernomor sesuai urutan pakai: 1 vial, 2 swab, 3 alat.</p>
+        </div>
+      </div>
+    </div>
+    <div class="step" data-shot="hero">
+      <div class="card">
+        <div data-l="en">
+          <h3>Out of the box, ready to use</h3>
+          <p>The device lifts out with its cells already in place. Step one of the test is to park the vial in the port without pressing it: the device stays off until the vial is pressed.</p>
+        </div>
+        <div data-l="id">
+          <h3>Keluar dari kotak, siap dipakai</h3>
+          <p>Alat diangkat keluar dengan baterai sudah terpasang. Langkah pertama tes adalah memasang vial di port tanpa menekannya: alat tetap mati sampai vial ditekan.</p>
+        </div>
       </div>
     </div>
     <div class="step" data-shot="hero-turn">
@@ -887,6 +925,9 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // fade: how far the ghosted groups fade (1 = gone)
 const SHOTS = {
   // three-quarter from the front: the result panel faces the reader, the vial behind it, clear of the title
+  // the kit: closed, then opened (lid off, leaflet and card out); kit 2 = the device is out and the box gone
+  "kit-closed":  { pos: V(0.85, 1.15, 2.3), tgt: V(-0.33, 0.06, 0.04), ex: 0, ghost: [], hi: [], kit: 0 },
+  "kit-open":    { pos: V(0.6, 1.75, 2.0), tgt: V(-0.12, -0.08, 0.18), ex: 0, ghost: [], hi: [], kit: 1 },
   "hero":        { pos: V(1.27, 0.83, 0.92), tgt: V(-0.23, 0.12, 0.11), ex: 0, ghost: [], hi: [] },
   "hero-turn":   { pos: V(1.25, 0.82, 0.3), tgt: V(0.05, 0.16, 0), ex: 0, ghost: [], hi: [], call: ["panel", "pipes"] },
   "explode-full":{ pos: V(2.9, 1.65, 3.55), tgt: V(-0.12, 1.0, 0), ex: 1, ghost: [], hi: [], labels: true },
@@ -1029,10 +1070,34 @@ function start() {
     for (const g in boxes) anchors[g] = boxes[g].getCenter(new THREE.Vector3());
     return { scene: gltf.scene, parts: list, anchors, objs: [...gltf.scene.children], calls: {} };
   };
+  // the retail kit around the device (aruna-kit.glb, in the device model's coordinates): kit_base (box,
+  // tray, swab pouch), kit_lid, kit_vial, kit_card, kit_leaflet. Same file for both versions.
+  let kit = null;
+  const loadKit = () => fetch("aruna-kit.glb")
+    .then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)
+    .then((buf) => (buf && isGlb(buf) ? buf : fetch("aruna-kit-glb.txt").then((r) => r.text()).then((b64) => {
+      const bin = atob(b64.trim()), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes.buffer;
+    })))
+    .then((buf) => gltfLoader.parse(buf, "", (gltf) => {
+      const n = {};
+      for (const key of ["base", "lid", "vial", "card", "leaflet"]) {
+        const o = gltf.scene.getObjectByName("kit_" + key);
+        const mats = [];
+        o.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material.envMapIntensity = 0.5; mats.push(m.material); } });
+        n[key] = { o, p: o.position.clone(), q: o.quaternion.clone(), mats };
+      }
+      const pk = n.vial.o.userData.parked;          // Blender (x, y, z) -> three (x, z, -y)
+      kit = { root: gltf.scene, n, parked: new THREE.Vector3(pk[0], pk[2], -pk[1]) };
+      root.add(kit.root);
+    }, () => {}))
+    .catch(() => {});
   const show = (v) => {
     const m = models[v];
     if (!m || v !== variant) return;
     root.clear(); root.add(m.scene);
+    if (kit) root.add(kit.root);
     parts = m.parts; groupAnchors = m.anchors;
     loading.hidden = true;
     ready = true;
@@ -1095,6 +1160,7 @@ function start() {
 
   let ready = false;
   load(variant);
+  loadKit();
   if (STILL) window.__aruna = { camera, models, get variant() { return variant; } };   // ?still: inspection hook
   const steps = [...document.querySelectorAll("[data-shot]")];
   const railLinks = [...document.querySelectorAll("#rail > a")];
@@ -1131,10 +1197,12 @@ function start() {
   }
 
   const camPos = new THREE.Vector3(), camTgt = new THREE.Vector3();
-  const curPos = SHOTS.hero.pos.clone().sub(SHOTS.hero.tgt).multiplyScalar(1.9).add(SHOTS.hero.tgt), curTgt = SHOTS.hero.tgt.clone();
+  const first = SHOTS[steps[0].dataset.shot];
+  const curPos = first.pos.clone().sub(first.tgt).multiplyScalar(1.9).add(first.tgt), curTgt = first.tgt.clone();
   let curEx = 0, clock = 0, last = performance.now();
+  let curKit = first.kit ?? 2;
   const tmp = new THREE.Vector3();
-  const isWide = (n, s) => s.ex >= 0.5 || n === "hero" || n === "finale";
+  const isWide = (n, s) => s.ex >= 0.5 || n === "hero" || n === "finale" || n.startsWith("kit");
 
   // name tags for the highlighted parts: leader from the part to a label beside it, labels kept apart vertically
   const shown = new Set();
@@ -1197,6 +1265,40 @@ function start() {
     }
   }
 
+  const sm = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+  const fade = (part, a) => {
+    for (const mt of part.mats) { mt.transparent = a < 0.999; mt.opacity = a; mt.depthWrite = a > 0.5; }
+    part.o.visible = a > 0.01;
+  };
+  const kv3 = new THREE.Vector3(), kq = new THREE.Quaternion(), kqId = new THREE.Quaternion(), kqTilt = new THREE.Quaternion();
+  const X_AXIS = new THREE.Vector3(1, 0, 0);
+  // kit stage 0 -> 1: lid up and back, leaflet and card out onto the table in front;
+  // 1 -> 2: the box sinks away, the vial travels into the port, and the device stands alone
+  function animateKit(kv) {
+    const N = kit.n, p1 = Math.min(1, Math.max(0, kv)), p2 = Math.min(1, Math.max(0, kv - 1));
+    kit.root.visible = kv < 1.995;
+    const L = N.lid;
+    L.o.position.copy(L.p).add(kv3.set(0, 0.16 * sm(0, 0.6, p1) + 0.02 * p2, -0.2 * sm(0.3, 1, p1)));
+    L.o.quaternion.copy(L.q).premultiply(kqTilt.setFromAxisAngle(X_AXIS, -0.55 * sm(0.3, 1, p1)));
+    fade(L, 1 - sm(0.05, 0.5, p2));
+    const out = sm(0.45, 1, p1);                   // leaflet and card: lifted over the wall, laid in front
+    const F = N.leaflet, C = N.card;
+    F.o.position.copy(F.p).add(kv3.set(-0.035 * out, -0.0528 * out + 0.035 * Math.sin(Math.PI * out), 0.108 * out));
+    F.o.quaternion.copy(F.q).premultiply(kq.setFromAxisAngle(kv3.set(0, 1, 0), 0.12 * out));
+    C.o.position.copy(C.p).add(kv3.set(0.06 * out, -0.0547 * out + 0.04 * Math.sin(Math.PI * out), 0.07 * out));
+    C.o.quaternion.copy(C.q).premultiply(kq.setFromAxisAngle(kv3.set(0, 1, 0), -0.18 * out));
+    fade(F, 1 - sm(0.05, 0.5, p2)); fade(C, 1 - sm(0.05, 0.5, p2));
+    const B = N.base;
+    B.o.position.copy(B.p).add(kv3.set(0, -0.09 * sm(0.15, 1, p2), 0));
+    fade(B, 1 - sm(0.2, 0.75, p2));
+    const Vl = N.vial, s = sm(0, 0.8, p2);          // the vial: out of its cradle, up, into the port
+    Vl.o.position.lerpVectors(Vl.p, kit.parked, s);
+    Vl.o.position.y += 0.05 * Math.sin(Math.PI * s);
+    Vl.o.quaternion.slerpQuaternions(Vl.q, kqId, s);
+    Vl.o.visible = kv < 1.82;
+    floor.position.y = -0.172 - 0.034 * (1 - sm(0.2, 0.9, p2));   // the box stands 3.4 mm lower than the device
+  }
+
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
     const [a, b, t] = currentBlend();
@@ -1207,6 +1309,9 @@ function start() {
     camPos.sub(camTgt).multiplyScalar(far).add(camTgt);
     const ex = lerp(A.ex, B.ex, t);
     const k = reduce || STILL ? 1 : 1 - Math.pow(0.0009, dt);
+    curKit = lerp(curKit, lerp(A.kit ?? 2, B.kit ?? 2, t), k);
+    if (kit) animateKit(curKit);
+    const devVial = !kit || curKit > 1.82;           // the device's own vial shows once the kit's is parked
     curPos.lerp(camPos, k); curTgt.lerp(camTgt, k); curEx = lerp(curEx, ex, k);
     camera.position.copy(curPos); camera.lookAt(curTgt);
 
@@ -1220,6 +1325,7 @@ function start() {
       const actM = activeKey ? PARTS[activeKey].m : null;
       for (const p of parts) {
         const o = p.mesh, g = o.userData.group;
+        if (g === "vial") p.m.visible = devVial;
         const lift = (EXPLODE[g] || 0) * curEx * LIFT / 1000;
         const back = g === "door" ? DOOR_OUT * curEx / 1000 : 0;
         o.position.set(o.userData.base.x + back, o.userData.base.y + lift, o.userData.base.z);
