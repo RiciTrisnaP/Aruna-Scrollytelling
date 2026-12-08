@@ -172,6 +172,12 @@ main { position: relative; z-index: 3; }
 #leaders line { stroke: var(--rose); stroke-width: 1.2; }
 #leaders circle { fill: var(--rose); stroke: var(--plum); stroke-width: 2; }
 /* names sit on the scene as plain text with a soft halo; hover, focus or tap opens the description */
+#labtimer {
+  position: fixed; left: 0; top: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity .25s;
+  font: 600 12px/1.3 var(--body); color: var(--petal); background: var(--plum-2); border: 1px solid var(--line);
+  border-left: 3px solid var(--rose); border-radius: 10px; padding: 6px 10px; white-space: nowrap;
+}
+#labtimer small { display: block; font-weight: 400; opacity: .8; }
 .callout {
   position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .25s; pointer-events: none;
   background: none; border: 0; margin: 0; padding: 4px 6px; text-align: left; cursor: pointer; color: var(--petal);
@@ -200,7 +206,8 @@ main { position: relative; z-index: 3; }
 <div id="fallback" hidden><img src="hero.jpg" alt="Aruna v1.4 HPV self-test, rendered from the 3D concept model"></div>
 <div id="scrim" aria-hidden="true"></div>
 <div id="labels" aria-hidden="true"></div>
-<div id="loading" role="status"><span data-l="en">Loading 3D model · 4 MB</span><span data-l="id">Memuat model 3D · 4 MB</span></div>
+<div id="loading" role="status"><span data-l="en">Loading 3D model · 2 MB</span><span data-l="id">Memuat model 3D · 2 MB</span></div>
+<div id="labtimer" aria-hidden="true"></div>
 
 <div id="controls">
   <div class="seg" id="variant" role="group" aria-label="Version / Versi">
@@ -992,6 +999,16 @@ const SHOTS = {
                    nfc: { pos: V(0.32, 0.78, 0.42), tgt: V(0.08, 0.03, 0.03), ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater", "batteries", "pcb"], hi: ["via_NFC", "tr_NFC", "trb_NFC"], call: ["se", "coil"] } },
   "finale":      { pos: V(1.2, 0.72, 0.62), tgt: V(-0.05, 0.16, 0), ex: 0, ghost: [], hi: [] },
 };
+// lab animations per shot: flow (sample from the well-floor ports through the serpentines into the
+// chambers), read (the excitation LED and photodiode reading each chamber in turn), react (the sample
+// control turning from pink to yellow over the 45 min run). Shots that leave them out show the end state.
+const LAB = {
+  "s-press": { flow: 0, react: 0 }, "s-well": { flow: 0.55, react: 0 }, "s-chambers": { flow: 1, react: 0 },
+  "h-stack": { react: 0 }, "h-ntc": { react: 0 }, "h-drive": { react: 0 },
+  "p-cells": { react: 0 }, "p-switch": { react: 0 }, "p-latch": { react: 0 }, "p-reg": { react: 0 },
+  "o-led": { read: 1, react: 0 }, "o-chamber": { read: 1, react: 0.55 }, "o-pd": { read: 1, react: 1 }, "o-amp": { read: 1, react: 1 },
+};
+for (const k in LAB) Object.assign(SHOTS[k], LAB[k]);
 
 // --- version and theme switches (the page copy follows CSS; the scene follows these)
 const root$ = document.documentElement;
@@ -1110,6 +1127,83 @@ function start() {
       root.add(kit.root);
     }, () => {}))
     .catch(() => {});
+  // ---- lab animations: fill fronts on the liquids, light beams for the optical read
+  // The serpentine of chamber i, as in hpv_compact.py conduit_path() (plan mm, Blender x / y).
+  const CART_X = -30, RING = 12, CH_LEN = 4.4, CH_END = CH_LEN / 2 - 0.55;
+  const polar = (r, d) => [CART_X + r * Math.cos(d * Math.PI / 180), r * Math.sin(d * Math.PI / 180)];
+  const chamberXY = (i) => { const a = (90 - i * 72) * Math.PI / 180; return [CART_X + RING * Math.cos(a), RING * Math.sin(a), a]; };
+  function conduitPath(i) {
+    const [x, y, a] = chamberXY(i), ad = a * 180 / Math.PI, g = ad - 36, t = [Math.sin(a), -Math.cos(a)];
+    const e = [x + (CH_END + 3.4) * t[0], y + (CH_END + 3.4) * t[1]];
+    const rE = Math.hypot(e[0] - CART_X, e[1]);
+    let aE = Math.atan2(e[1], e[0] - CART_X) * 180 / Math.PI;
+    aE = g + ((((aE - g + 180) % 360) + 360) % 360) - 180;
+    const legs = [g - 11, g - 11 / 3, g + 11 / 3, aE], R_IN = 9, R_OUT = 16.5, R_PORT = 6.5;
+    const arc = (r, d0, d1) => [1, 2, 3, 4].map((k) => polar(r, d0 + (d1 - d0) * k / 4));
+    return [polar(R_PORT, legs[0]), polar(R_OUT, legs[0]), ...arc(R_OUT, legs[0], legs[1]), polar(R_IN, legs[1]),
+            ...arc(R_IN, legs[1], legs[2]), polar(R_OUT, legs[2]), ...arc(R_OUT, legs[2], legs[3]), polar(rE, legs[3]),
+            [x + CH_END * t[0], y + CH_END * t[1]]];
+  }
+  // fraction along a plan polyline (mm) of the point nearest to (px, py)
+  function along(path, px, py) {
+    let best = 1e9, at = 0, run = 0;
+    const lens = [];
+    for (let k = 0; k < path.length - 1; k++) lens.push(Math.hypot(path[k + 1][0] - path[k][0], path[k + 1][1] - path[k][1]));
+    const total = lens.reduce((a, b) => a + b, 0);
+    for (let k = 0; k < path.length - 1; k++) {
+      const [ax, ay] = path[k], [bx, by] = path[k + 1], L = lens[k];
+      const u = Math.max(0, Math.min(1, ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / (L * L)));
+      const d = Math.hypot(px - ax - u * (bx - ax), py - ay - u * (by - ay));
+      if (d < best) { best = d; at = run + u * L; }
+      run += L;
+    }
+    return at / total;
+  }
+  // per-vertex fill coordinate (0 at the start, 1 at the end) and a shader that hides what is past uFill
+  function addFill(mesh, mat, fn) {
+    const g = mesh.geometry, pos = g.attributes.position, a = new Float32Array(pos.count), q = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      q.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+      a[i] = fn(q.x * 1000, -q.z * 1000);           // three (x, z) -> Blender plan (x, y), mm
+    }
+    g.setAttribute("aFill", new THREE.BufferAttribute(a, 1));
+    const u = { value: 1 };
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.uFill = u;
+      sh.vertexShader = "attribute float aFill;\nvarying float vFill;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvFill = aFill;");
+      sh.fragmentShader = "uniform float uFill;\nvarying float vFill;\n" + sh.fragmentShader.replace("void main() {", "void main() {\nif (vFill > uFill + 1e-4) discard;");
+    };
+    mat.needsUpdate = true;
+    return u;
+  }
+  const BEAM = 0xb8ff6a;                           // ~560 nm excitation, as a soft yellow-green
+  function setupLab(m) {
+    m.scene.updateMatrixWorld(true);
+    const lab = { conduits: [], chambers: [], beams: [], leds: [], pds: [] };
+    const byName = (n) => m.objs.find((o) => o.name === n);
+    const partOf = (o) => m.parts.filter((p) => p.mesh === o);
+    for (let i = 0; i < 5; i++) {
+      const path = conduitPath(i);
+      const co = byName("conduit_liquid_" + i), ch = byName("chamber_liquid_" + i);
+      if (co) for (const p of partOf(co)) lab.conduits.push(addFill(p.m, p.mat, (x, y) => along(path, x, y)));
+      if (ch) {
+        const [cx, cy, a] = chamberXY(i), t = [Math.sin(a), -Math.cos(a)];
+        const ang = Math.atan2(-t[1], -t[0]), dx = Math.cos(ang), dy = Math.sin(ang);   // inlet (low) -> vent (high)
+        for (const p of partOf(ch)) {
+          lab.chambers.push(addFill(p.m, p.mat, (x, y) => Math.max(0, Math.min(1, ((x - cx) * dx + (y - cy) * dy) / CH_LEN + 0.5))));
+          if (i === 3) p.ctrl = true;                // the sample control: pink until it amplifies
+        }
+      }
+      lab.leds.push(byName("excite_led_" + i)); lab.pds.push(byName("photodiode_" + i));
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.0011, 0.0014, 1, 20, 1, true),
+        new THREE.MeshBasicMaterial({ color: BEAM, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+      beam.visible = false;
+      m.scene.add(beam); lab.beams.push(beam);
+    }
+    const c0 = m.parts.find((p) => p.name === "chamber_liquid_0");
+    lab.pinkCol = c0 ? c0.col.clone() : new THREE.Color(0xd91f59); lab.pinkEm = c0 ? c0.em.clone() : lab.pinkCol.clone();
+    m.lab = lab;
+  }
   const show = (v) => {
     const m = models[v];
     if (!m || v !== variant) return;
@@ -1142,7 +1236,7 @@ function start() {
     fetch(v === "nfc" ? "aruna-nfc.glb" : "aruna.glb")
       .then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)
       .then((buf) => (buf && isGlb(buf) ? buf : fromText(v)))
-      .then((buf) => gltfLoader.parse(buf, "", (gltf) => { models[v] = prepare(gltf); show(v); }, onFail))
+      .then((buf) => gltfLoader.parse(buf, "", (gltf) => { models[v] = prepare(gltf); setupLab(models[v]); show(v); }, onFail))
       .catch(onFail);
   };
   sceneHooks.variant = (v) => { variant = v; load(v); };
@@ -1226,6 +1320,10 @@ function start() {
   const curPos = first.pos.clone().sub(first.tgt).multiplyScalar(1.9).add(first.tgt), curTgt = first.tgt.clone();
   let curEx = 0, clock = 0, last = performance.now();
   let curKit = first.kit ?? 2;
+  let curFlow = first.flow ?? 1, curRead = 0, curReact = first.react ?? 1;
+  const timerEl = document.getElementById("labtimer");
+  const labGlow = new Map(), LED_GREEN = new THREE.Color(0xb8ff6a), PD_GLOW = new THREE.Color(0xd9ffe0);
+  const tmpC = new THREE.Color(), tmpE = new THREE.Color();
   const tmp = new THREE.Vector3();
   const isWide = (n, s) => s.ex >= 0.5 || n === "hero" || n === "finale" || n.startsWith("kit");
 
@@ -1345,6 +1443,38 @@ function start() {
     root.quaternion.setFromAxisAngle(X_AXIS, tip);
     root.position.copy(TIP_EDGE).sub(kv3.copy(TIP_EDGE).applyQuaternion(root.quaternion));
     const devVial = !kit || curKit > 1.82;           // the device's own vial shows once the kit's is parked
+    curFlow = lerp(curFlow, lerp(A.flow ?? 1, B.flow ?? 1, t), k);
+    curRead = lerp(curRead, lerp(A.read ?? 0, B.read ?? 0, t), k);
+    curReact = lerp(curReact, lerp(A.react ?? 1, B.react ?? 1, t), k);
+    const lab = models[variant] && models[variant].lab;
+    labGlow.clear();
+    if (lab) {
+      for (const u of lab.conduits) u.value = Math.min(1, curFlow / 0.6);
+      for (const u of lab.chambers) u.value = Math.max(0, Math.min(1, (curFlow - 0.6) / 0.4));
+      // reading: each chamber in turn, LED on -> light through the chamber -> photodiode reads
+      const slot = clock / 0.75, kk = Math.floor(slot) % 5, fr = slot % 1;
+      const env = reduce ? 0.6 : (fr < 0.8 ? Math.sin(Math.PI * fr / 0.8) : 0);
+      for (let i = 0; i < 5; i++) {
+        const on = curRead * (i === kk ? env : 0), led = lab.leds[i], pd = lab.pds[i], beam = lab.beams[i];
+        if (on > 0.01 && led && pd) {
+          const y0 = led.position.y + 0.0006, y1 = pd.position.y - 0.0006;
+          beam.position.set(led.position.x, (y0 + y1) / 2, led.position.z);
+          beam.scale.set(1, Math.max(0.0001, y1 - y0), 1);
+          beam.material.opacity = 0.55 * on; beam.visible = true;
+          labGlow.set(led.name, { col: LED_GREEN, a: on }); labGlow.set(pd.name, { col: PD_GLOW, a: on * 0.8 });
+        } else beam.visible = false;
+      }
+    }
+    // the run clock, top of the stage, while the optics read: the sample control turns yellow as it amplifies
+    if (lab && curRead > 0.05 && innerWidth >= 720) {
+      const id = document.documentElement.dataset.lang === "id", min = Math.round(curReact * 45);
+      const ctrl = curReact > 0.15 ? (id ? "kontrol sampel menguning: sampel valid" : "sample control turning yellow: the sample is valid")
+                                   : (id ? "semua chamber masih merah muda" : "all chambers still pink");
+      const html = (id ? `LAMP 65 °C · menit ${min} dari 45` : `LAMP at 65 °C · minute ${min} of 45`) + `<small>${ctrl}</small>`;
+      if (timerEl.innerHTML !== html) timerEl.innerHTML = html;
+      timerEl.style.transform = `translate(${Math.round(innerWidth * 0.62 - timerEl.offsetWidth / 2)}px, 74px)`;
+      timerEl.style.opacity = Math.min(1, curRead * 1.5);
+    } else timerEl.style.opacity = 0;
     curPos.lerp(camPos, k); curTgt.lerp(camTgt, k); curEx = lerp(curEx, ex, k);
     camera.position.copy(curPos); camera.lookAt(curTgt);
 
@@ -1376,7 +1506,8 @@ function start() {
         // the hovered part turns solid hot pink, blinks, and draws over whatever hides it
         // (several parts are clear plastic at 16-22 % opacity, or sit inside another part)
         p.mat.opacity = lerp(op, 0.95, p.act);
-        p.mat.color.copy(p.col).lerp(HOT, 0.75 * p.act);
+        const baseCol = p.ctrl && lab ? tmpC.copy(lab.pinkCol).lerp(p.col, curReact) : p.col;
+        p.mat.color.copy(baseCol).lerp(HOT, 0.75 * p.act);
         const onTop = p.act > 0.5 && !devKey;          // the device in its box stays behind the box wall
         p.mat.depthWrite = !onTop && op > 0.6;
         p.mat.depthTest = !onTop;
@@ -1384,9 +1515,12 @@ function start() {
         // light pipes and the heater film are see-through (glTF transmission), which washes the pink out
         if (p.tr) p.mat.transmission = onTop ? 0 : p.tr;
         if (p.mat.emissive) {
-          p.mat.emissive.copy(p.em).lerp(HI, 0.5 * p.glow * pulse).lerp(HOT, 0.9 * p.act);
+          const baseEm = p.ctrl && lab ? tmpE.copy(lab.pinkEm).lerp(p.em, curReact) : p.em;
+          p.mat.emissive.copy(baseEm).lerp(HI, 0.5 * p.glow * pulse).lerp(HOT, 0.9 * p.act);
           // keep each part's own glow (the lit status LEDs are bright) and blend to the blinking pink when active
           p.mat.emissiveIntensity = lerp(p.ei, 1 + 2.4 * blink, p.act);
+          const lg = labGlow.get(p.name);              // the LED and photodiode being read light up
+          if (lg) { p.mat.emissive.lerp(lg.col, lg.a); p.mat.emissiveIntensity = Math.max(p.mat.emissiveIntensity, 1 + 5 * lg.a); }
         }
       }
       if (kit) {
