@@ -1002,8 +1002,10 @@ const SHOTS = {
 // lab animations per shot: flow (sample from the well-floor ports through the serpentines into the
 // chambers), read (the excitation LED and photodiode reading each chamber in turn), react (the sample
 // control turning from pink to yellow over the 45 min run). Shots that leave them out show the end state.
+const PARK_DZ = 0.006;   // m: the parked vial sits 6 mm above its pressed position (hpv_compact PARK_DZ)
 const LAB = {
-  "s-press": { flow: 0, react: 0 }, "s-well": { flow: 0.55, react: 0 }, "s-chambers": { flow: 1, react: 0 },
+  "kit-closed": { press: 0 }, "kit-open": { press: 0 }, "hero": { press: 0 }, "hero-turn": { press: 0 }, "explode-full": { press: 0 },
+  "s-press": { flow: 0, react: 0, press: 0 }, "s-well": { flow: 0.55, react: 0 }, "s-chambers": { flow: 1, react: 0 },
   "h-stack": { react: 0 }, "h-ntc": { react: 0 }, "h-drive": { react: 0 },
   "p-cells": { react: 0 }, "p-switch": { react: 0 }, "p-latch": { react: 0 }, "p-reg": { react: 0 },
   "o-led": { read: 1, react: 0 }, "o-chamber": { read: 1, react: 0.55 }, "o-pd": { read: 1, react: 1 }, "o-amp": { read: 1, react: 1 },
@@ -1123,7 +1125,7 @@ function start() {
         n[key] = { o, p: o.position.clone(), q: o.quaternion.clone(), mats };
       }
       const pk = n.vial.o.userData.parked;          // Blender (x, y, z) -> three (x, z, -y)
-      kit = { root: gltf.scene, n, parked: new THREE.Vector3(pk[0], pk[2], -pk[1]) };
+      kit = { root: gltf.scene, n, parked: new THREE.Vector3(pk[0], pk[2] + PARK_DZ, -pk[1]) };
       root.add(kit.root);
     }, () => {}))
     .catch(() => {});
@@ -1320,7 +1322,7 @@ function start() {
   const curPos = first.pos.clone().sub(first.tgt).multiplyScalar(1.9).add(first.tgt), curTgt = first.tgt.clone();
   let curEx = 0, clock = 0, last = performance.now();
   let curKit = first.kit ?? 2;
-  let curFlow = first.flow ?? 1, curRead = 0, curReact = first.react ?? 1;
+  let curFlow = first.flow ?? 1, curRead = 0, curReact = first.react ?? 1, curPress = first.press ?? 1;
   const timerEl = document.getElementById("labtimer");
   const labGlow = new Map(), LED_GREEN = new THREE.Color(0xb8ff6a), PD_GLOW = new THREE.Color(0xd9ffe0);
   const tmpC = new THREE.Color(), tmpE = new THREE.Color();
@@ -1339,7 +1341,7 @@ function start() {
       let best = null;
       for (const pt of an.pts) {
         tmp.copy(pt);
-        tmp.y += (EXPLODE[an.group] || 0) * curEx * LIFT / 1000;
+        tmp.y += (EXPLODE[an.group] || 0) * curEx * LIFT / 1000 + (an.group === "vial" ? PARK_DZ * (1 - curPress) : 0);
         if (an.group === "door") tmp.x += DOOR_OUT * curEx / 1000;
         tmp.multiplyScalar(S).project(camera);
         if (tmp.z > 1) continue;
@@ -1443,6 +1445,8 @@ function start() {
     root.quaternion.setFromAxisAngle(X_AXIS, tip);
     root.position.copy(TIP_EDGE).sub(kv3.copy(TIP_EDGE).applyQuaternion(root.quaternion));
     const devVial = !kit || curKit > 1.82;           // the device's own vial shows once the kit's is parked
+    const pA = A.press ?? 1, pB = B.press ?? 1;
+    curPress = lerp(curPress, lerp(pA, pB, pA === pB ? t : Math.min(1, t * 2.5)), k);
     curFlow = lerp(curFlow, lerp(A.flow ?? 1, B.flow ?? 1, t), k);
     curRead = lerp(curRead, lerp(A.read ?? 0, B.read ?? 0, t), k);
     curReact = lerp(curReact, lerp(A.react ?? 1, B.react ?? 1, t), k);
@@ -1494,7 +1498,11 @@ function start() {
         if (g === "vial") p.m.visible = devVial;
         const lift = (EXPLODE[g] || 0) * curEx * LIFT / 1000;
         const back = g === "door" ? DOOR_OUT * curEx / 1000 : 0;
-        o.position.set(o.userData.base.x + back, o.userData.base.y + lift, o.userData.base.z);
+        o.position.set(o.userData.base.x + back, o.userData.base.y + lift + (g === "vial" ? PARK_DZ * (1 - curPress) : 0), o.userData.base.z);
+        if (o.name === "vial_liquid") {                // pressed out through the pierced foil as the conduits fill
+          const sy = 1 - 0.85 * Math.min(1, curFlow / 0.6);
+          o.scale.y = sy; o.position.y -= (1 - sy) * 0.005;
+        }
         const ghostT = lerp(gA.has(g) ? 1 : 0, gB.has(g) ? 1 : 0, t);
         let hiT = lerp(hiOf(A).some((h) => nameIs(p.name, h)) ? 1 : 0, hiOf(B).some((h) => nameIs(p.name, h)) ? 1 : 0, t);
         const isAct = devKey ? (g === "top" || g === "bottom") : actM && actM.some((h) => nameIs(p.name, h));
