@@ -355,26 +355,40 @@ main { position: relative; z-index: 3; }
     <div class="step" id="sys-sample" data-shot="s-press" data-sys="0">
       <div class="card">
         <div data-l="en">
-          <span class="why">System 1/5 · Sample · 1/3</span>
+          <span class="why">System 1/5 · Sample · 1/4</span>
           <h3>The vial is also the pump</h3>
-          <p>Set in the port, the vial waits on a detent. Pressed past it, an O-ring seals the vial in the well and squeezes the trapped air like a syringe, a spike opens its foil base, and the vial stops on a ledge.</p>
+          <p>Set in the port, the vial waits on a detent: its foil base is still sealed, the switch is open and the device is off.</p>
         </div>
         <div data-l="id">
-          <span class="why">Sistem 1/5 · Sampel · 1/3</span>
+          <span class="why">Sistem 1/5 · Sampel · 1/4</span>
           <h3>Vial juga berfungsi sebagai pompa</h3>
-          <p>Di dalam port, vial menunggu di atas detent. Saat ditekan melewatinya, O-ring menyegel vial di sumur dan menekan udara yang terperangkap seperti suntikan, jarum membuka dasar foilnya, dan vial berhenti di sebuah tepian.</p>
+          <p>Di dalam port, vial menunggu di atas detent: dasar foilnya masih tersegel, saklar terbuka dan alat masih mati.</p>
+        </div>
+      </div>
+    </div>
+    <div class="step" data-shot="s-pump" data-sys="0">
+      <div class="card">
+        <div data-l="en">
+          <span class="why">System 1/5 · Sample · 2/4</span>
+          <h3>Pressed, like a syringe</h3>
+          <p>Pressed past the detent (a click), the vial slides 6 mm down. Its O-ring seals it in the well and squeezes the trapped air like a syringe, a spike opens its foil base, and it stops on a ledge. The pressure starts the sample on its way, and the vial switch turns the device on.</p>
+        </div>
+        <div data-l="id">
+          <span class="why">Sistem 1/5 · Sampel · 2/4</span>
+          <h3>Ditekan, seperti suntikan</h3>
+          <p>Ditekan melewati detent (bunyi klik), vial turun 6 mm. O-ring menyegelnya di sumur dan menekan udara yang terperangkap seperti suntikan, jarum membuka dasar foilnya, dan vial berhenti di sebuah tepian. Tekanan itu mulai mendorong sampel, dan saklar vial menyalakan alat.</p>
         </div>
       </div>
     </div>
     <div class="step" data-shot="s-well" data-sys="0">
       <div class="card">
         <div data-l="en">
-          <span class="why">System 1/5 · Sample · 2/3</span>
+          <span class="why">System 1/5 · Sample · 3/4</span>
           <h3>Into the well, out through five ports</h3>
           <p>The buffer, now carrying the sample, drops into the inlet well. The pressure pushes it out through five ports in the floor, each into its own serpentine conduit about 38 mm long.</p>
         </div>
         <div data-l="id">
-          <span class="why">Sistem 1/5 · Sampel · 2/3</span>
+          <span class="why">Sistem 1/5 · Sampel · 3/4</span>
           <h3>Masuk ke sumur, keluar lewat lima lubang</h3>
           <p>Cairan buffer yang membawa sampel turun ke sumur masuk. Tekanan mendorongnya keluar lewat lima lubang di dasar, masing-masing ke saluran berkelok sendiri sepanjang sekitar 38 mm.</p>
         </div>
@@ -383,12 +397,12 @@ main { position: relative; z-index: 3; }
     <div class="step" data-shot="s-chambers" data-sys="0">
       <div class="card">
         <div data-l="en">
-          <span class="why">System 1/5 · Sample · 3/3</span>
+          <span class="why">System 1/5 · Sample · 4/4</span>
           <h3>Five chambers fill, then seal themselves</h3>
           <p>Each conduit ends in a 25 µL chamber holding dried LAMP reagents and a pH dye. The chamber fills from its low end; a porous vent at the high end lets the air out, then swells shut when the liquid reaches it.</p>
         </div>
         <div data-l="id">
-          <span class="why">Sistem 1/5 · Sampel · 3/3</span>
+          <span class="why">Sistem 1/5 · Sampel · 4/4</span>
           <h3>Lima chamber terisi, lalu menutup sendiri</h3>
           <p>Setiap saluran berakhir di chamber 25 µL berisi reagen LAMP kering dan pewarna pH. Chamber terisi dari ujung rendahnya; ventilasi berpori di ujung tinggi membuang udara, lalu mengembang menutup begitu cairan sampai.</p>
         </div>
@@ -958,6 +972,9 @@ const SHOTS = {
   // inside, by system: each shot labels (and lights) only the parts its step is about
   "s-press":     { pos: V(0.22, 0.52, 0.8), tgt: V(-0.3, 0.3, 0), ex: 0, fade: 0.94,
                    ghost: ["top", "bottom", "door", "lid", "heater", "pcb", "batteries"], hi: [], call: ["vial", "oring", "spike", "ledge"] },
+  // same view, the vial pressed: scrolling between the two presses it slowly down its 6 mm stroke
+  "s-pump":      { pos: V(0.22, 0.52, 0.8), tgt: V(-0.3, 0.3, 0), ex: 0, fade: 0.94,
+                   ghost: ["top", "bottom", "door", "lid", "heater", "pcb", "batteries"], hi: [], call: ["vial", "oring", "spike", "ledge"] },
   "s-well":      { pos: V(-0.12, 0.92, 0.42), tgt: V(-0.3, 0.12, 0), ex: 0, fade: 0.96,
                    ghost: ["top", "bottom", "door", "lid", "vial", "heater", "pcb", "batteries"], hi: [], call: ["well", "conduit"] },
   "s-chambers":  { pos: V(-0.62, 0.8, 0.38), tgt: V(-0.3, 0.12, 0), ex: 0, fade: 0.96,
@@ -1005,7 +1022,7 @@ const SHOTS = {
 const PARK_DZ = 0.006;   // m: the parked vial sits 6 mm above its pressed position (hpv_compact PARK_DZ)
 const LAB = {
   "kit-closed": { press: 0 }, "kit-open": { press: 0 }, "hero": { press: 0 }, "hero-turn": { press: 0 }, "explode-full": { press: 0 },
-  "s-press": { flow: 0, react: 0, press: 0 }, "s-well": { flow: 0.55, react: 0 }, "s-chambers": { flow: 1, react: 0 },
+  "s-press": { flow: 0, react: 0, press: 0 }, "s-pump": { flow: 0.08, react: 0 }, "s-well": { flow: 0.55, react: 0 }, "s-chambers": { flow: 1, react: 0 },
   "h-stack": { react: 0 }, "h-ntc": { react: 0 }, "h-drive": { react: 0 },
   "p-cells": { react: 0 }, "p-switch": { react: 0 }, "p-latch": { react: 0 }, "p-reg": { react: 0 },
   "o-led": { read: 1, react: 0 }, "o-chamber": { read: 1, react: 0.55 }, "o-pd": { read: 1, react: 1 }, "o-amp": { read: 1, react: 1 },
@@ -1446,7 +1463,7 @@ function start() {
     root.position.copy(TIP_EDGE).sub(kv3.copy(TIP_EDGE).applyQuaternion(root.quaternion));
     const devVial = !kit || curKit > 1.82;           // the device's own vial shows once the kit's is parked
     const pA = A.press ?? 1, pB = B.press ?? 1;
-    curPress = lerp(curPress, lerp(pA, pB, pA === pB ? t : Math.min(1, t * 2.5)), k);
+    curPress = lerp(curPress, lerp(pA, pB, t), k);
     curFlow = lerp(curFlow, lerp(A.flow ?? 1, B.flow ?? 1, t), k);
     curRead = lerp(curRead, lerp(A.read ?? 0, B.read ?? 0, t), k);
     curReact = lerp(curReact, lerp(A.react ?? 1, B.react ?? 1, t), k);
@@ -1500,7 +1517,7 @@ function start() {
         const back = g === "door" ? DOOR_OUT * curEx / 1000 : 0;
         o.position.set(o.userData.base.x + back, o.userData.base.y + lift + (g === "vial" ? PARK_DZ * (1 - curPress) : 0), o.userData.base.z);
         if (o.name === "vial_liquid") {                // pressed out through the pierced foil as the conduits fill
-          const sy = 1 - 0.85 * Math.min(1, curFlow / 0.6);
+          const sy = 1 - 0.85 * Math.max(0.5 * curPress, Math.min(1, curFlow / 0.6));   // half on the press, the rest as it flows
           o.scale.y = sy; o.position.y -= (1 - sy) * 0.005;
         }
         const ghostT = lerp(gA.has(g) ? 1 : 0, gB.has(g) ? 1 : 0, t);
