@@ -897,13 +897,14 @@ const SHOTS = {
                    ghost: ["top", "bottom", "door", "lid", "vial", "heater", "pcb", "batteries"], hi: [], call: ["chamber", "vent"] },
   "h-stack":     { pos: V(0.25, 0.42, 0.75), tgt: V(-0.3, 0.08, 0), ex: 0.28, fg: "heater", ghost: ["top", "bottom", "door", "vial", "lid", "cartridge"], hi: [], call: ["film", "spread", "foam"] },
   "h-ntc":       { pos: V(0.02, 0.32, 0.3), tgt: V(-0.23, 0.1, 0.03), ex: 0.28, fg: "heater", ghost: ["top", "bottom", "door", "vial", "lid", "cartridge"], hi: [], call: ["ntc"] },
-  "h-drive":     { pos: V(0.22, 0.42, -0.42), tgt: V(-0.05, 0.05, -0.07), ex: 0, fade: 0.94,
-                   ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "batteries"], hi: [], call: ["mosfet", "htrconn"] },
+  "h-drive":     { pos: V(0.22, 0.42, -0.47), tgt: V(-0.05, 0.05, -0.12), ex: 0, fade: 0.94,
+                   ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "batteries"], hi: [], call: ["mosfet", "htrconn"],
+                   nfc: { pos: V(0.185, 0.42, -0.515), tgt: V(-0.085, 0.05, -0.165) } },
   "p-cells":     { pos: V(-1.3, 0.2, 0.75), tgt: V(-0.55, -0.04, 0), ex: 0.22, ghost: ["top", "bottom", "cartridge", "heater", "vial", "lid"], hi: [], call: ["cells", "link", "door"] },
   "p-switch":    { pos: V(0.05, 0.45, 0.32), tgt: V(-0.21, 0.2, 0), ex: 0, fade: 0.94,
                    ghost: ["top", "bottom", "door", "cartridge", "heater", "pcb", "batteries"], hi: [], call: ["sw"] },
   "p-latch":     { pos: V(0.3, 0.4, -0.38), tgt: V(0.04, 0.05, -0.13), ex: 0, fade: 0.94, ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater", "batteries"], hi: [], call: ["latch"] },
-  "p-reg":       { pos: V(0.3, 0.42, 0.32), tgt: V(0.04, 0.05, 0.05), ex: 0, fade: 0.94, ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater", "batteries"], hi: [], call: ["reg"] },
+  "p-reg":       { pos: V(0.23, 0.42, 0.25), tgt: V(-0.03, 0.05, -0.02), ex: 0, fade: 0.94, ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater", "batteries"], hi: [], call: ["reg"] },
   "o-led":       { pos: V(-0.1, 0.62, 0.56), tgt: V(-0.38, 0.05, 0.05), ex: 0, fade: 0.94, ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater", "batteries"], hi: [], call: ["led"] },
   "o-chamber":   { pos: V(-0.825, 0.51, 0.775), tgt: V(-0.24, 0.12, 0.06), ex: 0.32, fg: "cartridge",
                    ghost: ["top", "bottom", "door", "vial", "heater", "batteries"], hi: [], call: ["chamber"] },
@@ -912,11 +913,12 @@ const SHOTS = {
                    ghost: ["top", "bottom", "door", "vial", "heater", "cartridge", "pcb", "batteries"], hi: [], call: ["pd", "shroud"] },
   "o-amp":       { pos: V(0.2, 0.5, 0.45), tgt: V(-0.12, 0.13, 0.08), ex: 0, fade: 0.94,
                    ghost: ["top", "bottom", "door", "vial", "cartridge", "heater", "batteries"], hi: [], call: ["tia", "flex", "conn", "lidhdr"] },
-  "r-soc":       { pos: V(0.3, 0.45, 0.45), tgt: V(0.03, 0.05, 0.13), ex: 0, fade: 0.94, ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater", "batteries"], hi: [], call: ["soc", "mcu"] },
-  "r-se":        { pos: V(0.22, 0.4, 0.38), tgt: V(-0.02, 0.05, 0.085), ex: 0, fade: 0.94, ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater", "batteries"], hi: [], call: ["se"] },
+  "r-soc":       { pos: V(0.33, 0.6, 0.2), tgt: V(0.185, 0.05, 0.055), ex: 0, fade: 0.94, ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater", "batteries"], hi: [], call: ["soc", "mcu"],
+                   nfc: { pos: V(0.3, 0.45, 0.48), tgt: V(0.03, 0.05, 0.16) } },
+  "r-se":        { pos: V(0.23, 0.4, 0.37), tgt: V(-0.01, 0.05, 0.075), ex: 0, fade: 0.94, ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater", "batteries"], hi: [], call: ["se"] },
   "r-link":      { pos: V(0.42, 0.4, 0.5), tgt: V(0.13, 0.05, 0.2), ex: 0, fade: 0.94, ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater", "batteries"], hi: [], call: ["ant"],
                    // NFC: the coil is on the bottom layer, so the board goes see-through and only the NFC parts stay solid
-                   nfc: { pos: V(0.32, 0.78, 0.42), tgt: V(0.08, 0.03, 0.03), ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater", "batteries", "pcb"], hi: ["via_nfc", "tr_nfc_bridge"], call: ["tag", "coil"] } },
+                   nfc: { pos: V(0.32, 0.78, 0.42), tgt: V(0.08, 0.03, 0.03), ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater", "batteries", "pcb"], hi: ["via_NFC", "tr_NFC", "trb_NFC"], call: ["tag", "coil"] } },
   "d-form":      { pos: V(0.3, 0.05, 1.15), tgt: V(-0.1, 0.02, 0), ex: 0, ghost: ["top", "bottom", "door"], hi: [], call: ["cells", "pcb"] },
   // side-on at chamber height, close to the chamber nearest the camera, so its 8° tilt toward the vent reads as a slope
   "d-chamber":   { pos: V(-0.305, 0.135, -0.29), tgt: V(-0.305, 0.123, -0.12), ex: 0, fade: 0.97, pick: "near",
@@ -927,7 +929,7 @@ const SHOTS = {
   "d-materials": { pos: V(0.55, 0.55, 0.85), tgt: V(-0.3, 0.12, 0), ex: 0.42, fg: "heater", ghost: ["top", "bottom", "door", "vial", "lid"], hi: [], call: ["cart", "film", "spread", "spacer"] },
   "d-board":     { pos: V(0.3, 0.55, 0.62), tgt: V(0.08, 0.04, 0.12), ex: 0.32, fg: "pcb", ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater"], hi: [], call: ["se", "ant"],
                    // NFC: the coil is on the bottom layer, so the board goes see-through and only the NFC parts stay solid
-                   nfc: { pos: V(0.32, 0.78, 0.42), tgt: V(0.08, 0.03, 0.03), ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater", "batteries", "pcb"], hi: ["via_nfc", "tr_nfc_bridge"], call: ["se", "coil"] } },
+                   nfc: { pos: V(0.32, 0.78, 0.42), tgt: V(0.08, 0.03, 0.03), ghost: ["top", "bottom", "door", "vial", "lid", "cartridge", "heater", "batteries", "pcb"], hi: ["via_NFC", "tr_NFC", "trb_NFC"], call: ["se", "coil"] } },
   "finale":      { pos: V(1.2, 0.72, 0.62), tgt: V(-0.05, 0.16, 0), ex: 0, ghost: [], hi: [] },
 };
 
