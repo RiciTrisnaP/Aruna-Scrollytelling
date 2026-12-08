@@ -1347,7 +1347,10 @@ function start() {
       const dom = t < 0.5 ? A : B;
       activeKey = callState.hover || callState.open;
       if (activeKey && !dom.call.includes(activeKey)) activeKey = null;
-      const actM = activeKey ? PARTS[activeKey].m : null;
+      // a kit item hovered: light that item only; "Aruna device" in the box: light the whole shell, dim nothing
+      const actPart = activeKey ? PARTS[activeKey] : null;
+      const kitKey = actPart && actPart.kit, devKey = actPart && actPart.at;
+      const actM = actPart && !kitKey && !devKey ? actPart.m : null;
       for (const p of parts) {
         const o = p.mesh, g = o.userData.group;
         if (g === "vial") p.m.visible = devVial;
@@ -1356,7 +1359,7 @@ function start() {
         o.position.set(o.userData.base.x + back, o.userData.base.y + lift, o.userData.base.z);
         const ghostT = lerp(gA.has(g) ? 1 : 0, gB.has(g) ? 1 : 0, t);
         let hiT = lerp(hiOf(A).some((h) => nameIs(p.name, h)) ? 1 : 0, hiOf(B).some((h) => nameIs(p.name, h)) ? 1 : 0, t);
-        const isAct = actM && actM.some((h) => nameIs(p.name, h));
+        const isAct = devKey ? (g === "top" || g === "bottom") : actM && actM.some((h) => nameIs(p.name, h));
         if (actM) hiT = isAct ? 1 : hiT * 0.25;
         p.ghost = lerp(p.ghost, ghostT, k); p.glow = lerp(p.glow, hiT, k);
         p.act = lerp(p.act || 0, isAct ? 1 : 0, k);
@@ -1366,7 +1369,7 @@ function start() {
         // (several parts are clear plastic at 16-22 % opacity, or sit inside another part)
         p.mat.opacity = lerp(op, 0.95, p.act);
         p.mat.color.copy(p.col).lerp(HOT, 0.75 * p.act);
-        const onTop = p.act > 0.5;
+        const onTop = p.act > 0.5 && !devKey;          // the device in its box stays behind the box wall
         p.mat.depthWrite = !onTop && op > 0.6;
         p.mat.depthTest = !onTop;
         p.m.renderOrder = onTop ? 10 : 0;
@@ -1377,6 +1380,17 @@ function start() {
           // keep each part's own glow (the lit status LEDs are bright) and blend to the blinking pink when active
           p.mat.emissiveIntensity = lerp(p.ei, 1 + 2.4 * blink, p.act);
         }
+      }
+      if (kit) {
+        const target = kitKey ? kit.root.getObjectByName(kitKey) : null;
+        kit.root.traverse((m) => {
+          if (!m.isMesh || !m.material.emissive) return;
+          let on = false;
+          for (let q = m; q && target; q = q.parent) if (q === target) { on = true; break; }
+          m.userData.e0 = m.userData.e0 || m.material.emissive.clone();
+          m.userData.ka = lerp(m.userData.ka || 0, on ? 1 : 0, k);
+          m.material.emissive.copy(m.userData.e0).lerp(HOT, 0.8 * m.userData.ka * blink);
+        });
       }
       const showLabels = (A.labels ? 1 - t : 0) + (B.labels ? t : 0) > 0.6;
       for (const g in tags) {
