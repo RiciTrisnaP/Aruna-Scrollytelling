@@ -186,6 +186,7 @@ main { position: relative; z-index: 3; }
   font: 400 12px/1.45 var(--body); color: var(--petal); background: var(--plum-2); border: 1px solid var(--line);
   border-left: 3px solid var(--rose); border-radius: 10px; padding: 7px 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .25);
 }
+.callout.edge span { left: auto; right: 6px; }      /* near the right edge the description opens leftward */
 .callout:hover, .callout:focus-visible, .callout.open { z-index: 2; }
 .callout:hover b, .callout:focus-visible b, .callout.open b { color: var(--rose); }
 .callout:hover span, .callout:focus-visible span, .callout.open span { display: block; }
@@ -822,6 +823,20 @@ const LABEL_TEXT = {
 const nameIs = (n, h) => h.endsWith("$") ? n === h.slice(0, -1) : n.startsWith(h);
 // --- callouts: what each highlighted part is called and what it is made of (prefixes match mesh names)
 const PARTS = {
+  // the kit (opened box): `kit` = a node in aruna-kit.glb to anchor on (followed every frame, since it moves);
+  // `at` = device-model names to anchor on without highlighting them
+  kdev:   { m: [], at: ["top_cover"], en: ["Aruna device", "batteries already fitted; lift it out by the two finger notches"],
+            id: ["Alat tes Aruna", "baterai sudah terpasang; angkat lewat dua cekungan jari"] },
+  kvial:  { m: [], kit: "kit_vial", en: ["Sample vial", "holds the buffer; step 1 is to park it in the port without pressing"],
+            id: ["Vial sampel", "berisi cairan buffer; langkah 1: pasang di port tanpa ditekan"] },
+  kswab:  { m: [], kit: "swab_pouch", en: ["Flocked swab", "sterile, in a peel pouch, for taking the vaginal sample yourself"],
+            id: ["Swab flocked", "steril, dalam kantong, untuk mengambil sampel vagina sendiri"] },
+  ktray:  { m: [], kit: "sticker_1", en: ["Order of use", "numbered on the pulp tray: 1 vial, 2 swab, 3 device"],
+            id: ["Urutan pakai", "nomor di wadah pulp: 1 vial, 2 swab, 3 alat"] },
+  kleaf:  { m: [], kit: "kit_leaflet", en: ["Instructions leaflet", "the four steps of the test"],
+            id: ["Petunjuk pakai", "empat langkah pemakaian"] },
+  kcard:  { m: [], kit: "kit_card", en: ["Kit card", "QR with the serial and a secret: pairs the app and unlocks the result"],
+            id: ["Kartu kit", "QR berisi nomor seri dan kode rahasia: memasangkan aplikasi dan membuka hasil"] },
   vial:   { m: ["vial_body", "vial_cap", "cap_rib", "swab_", "vial_liquid", "vial_foil_base"],
             en: ["Sample vial", "tube, cap, swab, buffer liquid, foil base"], id: ["Vial sampel", "tabung, tutup, swab, cairan buffer, dasar foil"] },
   oring:  { m: ["vial_oring"], en: ["O-ring", "seals the vial in the well, so pressing builds pressure"], id: ["O-ring", "menyegel vial di sumur, sehingga tekanan terbentuk saat ditekan"] },
@@ -927,7 +942,8 @@ const SHOTS = {
   // three-quarter from the front: the result panel faces the reader, the vial behind it, clear of the title
   // the kit: closed, then opened (lid off, leaflet and card out); kit 2 = the device is out and the box gone
   "kit-closed":  { pos: V(0.85, 1.15, 2.3), tgt: V(-0.33, 0.06, 0.04), ex: 0, ghost: [], hi: [], kit: 0 },
-  "kit-open":    { pos: V(0.6, 1.75, 2.0), tgt: V(-0.12, -0.08, 0.18), ex: 0, ghost: [], hi: [], kit: 1 },
+  "kit-open":    { pos: V(1.0, 2.3, 2.58), tgt: V(0.04, -0.06, 0.2), ex: 0, ghost: [], hi: [], kit: 1,
+                   call: ["kdev", "kvial", "kswab", "ktray", "kleaf", "kcard"] },
   "hero":        { pos: V(1.27, 0.83, 0.92), tgt: V(-0.23, 0.12, 0.11), ex: 0, ghost: [], hi: [] },
   "hero-turn":   { pos: V(1.25, 0.82, 0.3), tgt: V(0.05, 0.16, 0), ex: 0, ghost: [], hi: [], call: ["panel", "pipes"] },
   "explode-full":{ pos: V(2.9, 1.65, 3.55), tgt: V(-0.12, 1.0, 0), ex: 1, ghost: [], hi: [], labels: true },
@@ -1144,12 +1160,20 @@ function start() {
   };
   const hiOf = (s) => s.hiAll;
   // callout anchor: centre of all meshes matching the part, in model space, plus its group (for the lift)
+  const kitBox = new THREE.Box3();
   const anchorOf = (key) => {
     const m = models[variant]; if (!m) return null;
+    if (PARTS[key].kit) {                         // a kit part: where it is now (it moves), in model units
+      const o = kit && kit.root.getObjectByName(PARTS[key].kit);
+      if (!o || !o.visible) return null;
+      kitBox.setFromObject(o);
+      return { pts: [kitBox.getCenter(new THREE.Vector3()).divideScalar(S)], group: null };
+    }
     if (key in m.calls) return m.calls[key];
     let box = null, group = null;
     const each = [];
-    for (const o of m.objs) if (PARTS[key].m.some((h) => nameIs(o.name, h))) {
+    const names = PARTS[key].at || PARTS[key].m;
+    for (const o of m.objs) if (names.some((h) => nameIs(o.name, h))) {
       box = box ? box.union(o.userData.box) : o.userData.box.clone(); group = group || o.userData.group;
       each.push(o.userData.box.getCenter(new THREE.Vector3()));
     }
@@ -1255,6 +1279,7 @@ function start() {
     for (const i of items) {
       const lx = side === "r" ? colX : colX + colW - i.w;
       i.el.style.transform = `translate(${lx}px, ${i.ly}px)`;
+      i.el.classList.toggle("edge", lx + 260 > W);
       const ex = side === "r" ? lx : lx + i.w, ey = i.ly + i.h / 2;
       i.line.setAttribute("x1", i.x); i.line.setAttribute("y1", i.y); i.line.setAttribute("x2", ex); i.line.setAttribute("y2", ey);
       i.dot.setAttribute("cx", i.x); i.dot.setAttribute("cy", i.y);
@@ -1283,9 +1308,9 @@ function start() {
     fade(L, 1 - sm(0.05, 0.5, p2));
     const out = sm(0.45, 1, p1);                   // leaflet and card: lifted over the wall, laid in front
     const F = N.leaflet, C = N.card;
-    F.o.position.copy(F.p).add(kv3.set(-0.035 * out, -0.0528 * out + 0.035 * Math.sin(Math.PI * out), 0.108 * out));
+    F.o.position.copy(F.p).add(kv3.set(-0.06 * out, -0.0528 * out + 0.035 * Math.sin(Math.PI * out), 0.108 * out));
     F.o.quaternion.copy(F.q).premultiply(kq.setFromAxisAngle(kv3.set(0, 1, 0), 0.12 * out));
-    C.o.position.copy(C.p).add(kv3.set(0.06 * out, -0.0547 * out + 0.04 * Math.sin(Math.PI * out), 0.07 * out));
+    C.o.position.copy(C.p).add(kv3.set(0.03 * out, -0.0547 * out + 0.04 * Math.sin(Math.PI * out), 0.095 * out));
     C.o.quaternion.copy(C.q).premultiply(kq.setFromAxisAngle(kv3.set(0, 1, 0), -0.18 * out));
     fade(F, 1 - sm(0.05, 0.5, p2)); fade(C, 1 - sm(0.05, 0.5, p2));
     const B = N.base;
