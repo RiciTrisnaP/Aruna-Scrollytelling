@@ -37,6 +37,14 @@ theme (light or dark; by default it follows the system). The choices are remembe
   port. Rebuilt by `blender -b -P cad/v1.5_kit/kit_box.py -- --no-render --web`.
 - `hero.jpg`: shown if WebGL or the model fails to load.
 
+**Artifact copy (claude.ai):** the artifact host cannot fetch the Draco decoder from jsDelivr, so the
+Draco-compressed models fail there (the page falls back to `hero.jpg`). The artifact gets the same three
+models exported WITHOUT Draco (about 5 MB each as GLB) as its `aruna-glb.txt`, `aruna-glb-nfc.txt` and
+`aruna-kit-glb.txt`; the page needs no decoder for those. Re-export per model with Blender:
+`bpy.ops.import_scene.gltf(filepath=src)` then
+`bpy.ops.export_scene.gltf(filepath=dst, export_format="GLB", export_extras=True, export_draco_mesh_compression_enable=False)`,
+then `base64 -w 0` each. The files here (for Vercel) stay Draco-compressed.
+
 Serve the folder with any static server (`python3 -m http.server`) and open `index.html`.
 Published copy: https://claude.ai/artifact/VZAFLdsj4j149KeTpo25Gc
 
