@@ -31,7 +31,7 @@ theme (light or dark; by default it follows the system). The choices are remembe
   ```bash
   base64 -w 0 cad/v1.5_nfc/hpv_compact.glb > web/inside-aruna/aruna-glb-nfc.txt
   ```
-- `aruna-kit.glb` and `aruna-kit-glb.txt`: the retail kit (box, lid, tray, vial, urine foam wand pouch, kit card, leaflet)
+- `aruna-kit.glb` and `aruna-kit-glb.txt`: the retail kit (box, lid, tray, vial, urine collector in its bag, kit card, leaflet)
   in the device model's coordinates, the same for both versions. The page opens on the closed kit: scrolling
   lifts the lid and lays the leaflet and card out, then the box sinks away while the vial travels into the
   port. Rebuilt by `blender -b -P cad/v1.5_kit/kit_box.py -- --no-render --web`.
